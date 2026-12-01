@@ -1,7 +1,7 @@
 /* Dashboard, Reports library, Analytics, Team, Settings */
 function scope() { const r = role(), d = me().dept; return TASKS.filter(x => !x.archived && (r === 'director' || (r === 'officer' ? x.officer === S.me || owner(x) === S.me : x.dept === d))); }
 function goFilter(f, mine) { S.f = Object.assign({ dept: 'all', type: 'all', prio: 'all', sla: 'all' }, f || {}); S.mine = !!mine; S.q = ''; S._ret = false; go('tasks'); }
-document.addEventListener('click', e => { const k = e.target.closest('[data-kpi]'); if (!k) return; const v = k.dataset.kpi; if (v === 'open') goFilter({}, role() === 'officer'); if (v === 'due' || v === 'risk') goFilter({ sla: 'risk' }, role() === 'officer'); if (v === 'mine') goFilter({}, true); if (v === 'sla') go('analytics'); });
+document.addEventListener('click', e => { const k = e.target.closest('[data-kpi]'); if (!k) return; const v = k.dataset.kpi; if (v === 'open') goFilter({}, role() === 'officer'); if (v === 'due' || v === 'risk') goFilter({ sla: 'risk' }, role() === 'officer'); if (v === 'mine') goFilter({}, true); if (v === 'sla') go('rep-sla'); });
 
 function dashPage() {
   const L = scope(), open = L.filter(x => x.status !== 'approved'), mineA = TASKS.filter(x => owner(x) === S.me), due3 = open.filter(x => { const s = slaOf(x); return s.c !== 'pause' && s.d <= 3; }), risk = open.filter(x => ['risk', 'late'].includes(slaOf(x).c));
@@ -44,7 +44,7 @@ function libPage() {
   let R = LIB.filter(x => (ty === 'all' || x.type === ty) && (!q || (x.title + ' ' + x.type + ' ' + x.sector + ' ' + CLIENTS[x.client].city).toLowerCase().split(' ').some(w => q.split(' ').some(k => k.length > 2 && w.includes(k)))));
   if (smart && q) R = R.sort((a, b) => b.rel - a.rel);
   const types = ['all', ...new Set(LIB.map(x => x.type))];
-  return `<div class="page"><div class="ptitle"><div><h1>${esc(t('Reports library'))}</h1><p>${isAr() ? 'كل الدراسات المعتمدة — قابلة للبحث وإعادة الاستخدام كمراجع' : 'Every approved study — searchable and reusable as a reference'}</p></div></div>
+  return `<div class="page"><div class="ptitle"><div><h1>${esc(t('Library'))}</h1><p>${isAr() ? 'كل الدراسات المعتمدة — قابلة للبحث وإعادة الاستخدام كمراجع' : 'Every approved study — searchable and reusable as a reference'}</p></div></div>
     <div class="card" style="padding:14px 16px;margin-bottom:14px"><div class="row wrap"><label class="srch grow" style="height:40px">${smart ? SPARK(16) : ic('search')}<input id="libq" placeholder="${esc(isAr() ? 'مثال: دراسات فنية لمصانع الأسمنت في المنطقة الغربية' : 'e.g. technical studies for cement plants in the Western Region')}" value="${esc(S.lq || '')}"></label><div class="seg"><button data-lsmart="1" class="${smart ? 'on' : ''}">${SPARK(12)}${isAr() ? 'بحث ذكي' : 'Smart search'}</button><button data-lsmart="0" class="${!smart ? 'on' : ''}">${isAr() ? 'كلمات' : 'Keyword'}</button></div></div>
     <div class="row wrap" style="margin-top:10px">${types.map(x => `<button class="fbtn ${ty === x ? 'on' : ''}" data-lt="${x}">${esc(x === 'all' ? (isAr() ? 'الكل' : 'All types') : x)}</button>`).join('')}</div></div>
     ${smart && q ? `<div class="ai-card" style="margin-bottom:12px;padding:10px 14px">${SPARK(14)} <span class="tiny">${isAr() ? 'رتّب الذكاء الاصطناعي النتائج حسب التشابه في القطاع والمنتج والسعة.' : 'AI ranked results by similarity of sector, product and capacity — not just keywords.'}</span></div>` : ''}
@@ -56,7 +56,7 @@ document.addEventListener('click', e => {
   if (a.dataset.lsmart) { S.lsmart = a.dataset.lsmart === '1'; render(); } else if (a.dataset.lt) { S.lt = a.dataset.lt; render(); } else if (a.dataset.libp && route().name !== 'task') libPreview(a.dataset.libp);
 });
 document.addEventListener('input', e => { if (e.target.id === 'libq') { S.lq = e.target.value; clearTimeout(S._lt); S._lt = setTimeout(() => { const p = e.target.selectionStart; render(); const i = $('#libq'); if (i) { i.focus(); i.setSelectionRange(p, p); } }, 250); } });
-function libPreview(id) { go('report-' + id); }
+function libPreview(id) { go('lib-' + id); }
 
 /* ---------- Analytics ---------- */
 function anaPage() {

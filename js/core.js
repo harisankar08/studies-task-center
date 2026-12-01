@@ -5,7 +5,7 @@ const LS = { get(k, d) { try { const v = localStorage.getItem('stc.' + k); retur
 const S = {
   me: LS.get('me', 'u-noura'), lang: LS.get('lang', 'en'), view: LS.get('view', 'list'), group: LS.get('group', 'status'),
   side: LS.get('side', true), mine: null, q: '', f: { dept: 'all', type: 'all', prio: 'all', sla: 'all' }, sort: { k: 'due', d: 1 },
-  calMonth: 0, tab: 'overview', panel: 'ai', chats: {}, sources: {}, docs: {}, wcomments: {}, notifs: [], closedGroups: {},
+  calMonth: 0, tab: 'overview', panel: null, chats: {}, sources: {}, docs: {}, wcomments: {}, notifs: [], closedGroups: {},
   ai: null, dl: null, wordTab: 'home', track: true,
 };
 S.mine = LS.get('mine.' + S.me, PEOPLE[S.me].role === 'officer');
@@ -63,7 +63,7 @@ const role = () => me().role;
 const byId = id => TASKS.find(x => x.id === id);
 const tyl = ty => isAr() ? TYPES[ty].ar : TYPES[ty].en;
 const cn = tk => isAr() ? CLIENTS[tk.client].ar : CLIENTS[tk.client].en;
-const ttl = tk => tyl(tk.type) + ' — ' + cn(tk);
+const ttl = tk => tk.title || tyl(tk.type) + ' — ' + cn(tk);
 const steps = tk => STEPS.map((s, i) => ({ ...s, i, skip: s.k === 'director' && !tk.director }));
 function owner(tk) {
   if (tk.status === 'approved') return null;
@@ -103,7 +103,7 @@ function visible() {
 }
 function filtered() {
   const q = S.q.trim().toLowerCase();
-  return visible().filter(x => (S.f.dept === 'all' || x.dept === S.f.dept) && (S.f.type === 'all' || x.type === S.f.type) && (S.f.prio === 'all' || x.priority === S.f.prio)
+  return visible().filter(x => (S.f.dept === 'all' || x.dept === S.f.dept) && (S.f.type === 'all' || x.type === S.f.type) && (S.f.prio === 'all' || x.priority === S.f.prio) && spaceMatch(x)
     && (S.f.sla === 'all' || (S.f.sla === 'risk' ? ['risk', 'late'].includes(slaOf(x).c) : slaOf(x).c === S.f.sla))
     && (!q || [x.id, ttl(x), CLIENTS[x.client].en, CLIENTS[x.client].ar, CLIENTS[x.client].sector, nm(x.officer)].join(' ').toLowerCase().includes(q)));
 }

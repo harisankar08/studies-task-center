@@ -291,7 +291,7 @@
   const I18N = {
     en: {},
     ar: {
-      'Home': 'الرئيسية', 'Task Center': 'مركز المهام', 'Reports library': 'مكتبة التقارير', 'Analytics': 'التحليلات', 'Team & workload': 'الفريق وعبء العمل', 'Settings': 'الإعدادات',
+      'Home': 'الرئيسية', 'Task Center': 'مركز المهام', 'Reports library': 'مكتبة التقارير', 'Library': 'المكتبة', 'Reports': 'التقارير', 'Analytics': 'التحليلات', 'Team & workload': 'الفريق وعبء العمل', 'Settings': 'الإعدادات',
       'List': 'قائمة', 'Board': 'لوحة', 'Table': 'جدول', 'Gantt': 'جانت', 'Calendar': 'تقويم', 'Workload': 'عبء العمل',
       'New task': 'مهمة جديدة', 'Search tasks, clients, reports…': 'ابحث في المهام والعملاء والتقارير…', 'Assigned to me': 'المسندة إليّ', 'All visible': 'كل المهام',
       'Group by': 'تجميع حسب', 'Status': 'الحالة', 'Type': 'النوع', 'Assignee': 'المسؤول', 'Department': 'الإدارة', 'Priority': 'الأولوية', 'Due': 'الاستحقاق', 'SLA': 'مستوى الخدمة', 'Client': 'العميل', 'Stage': 'المرحلة', 'Progress': 'الإنجاز', 'Received': 'تاريخ الاستلام', 'Requester': 'مقدم الطلب',

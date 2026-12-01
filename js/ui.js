@@ -2,7 +2,7 @@
 const LOGO = window.SIDF_LOGO || '';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-function route() { const h = (location.hash || '#home').slice(1); const m = /^(task|word|report)-(.+)$/.exec(h); return m ? { name: m[1], id: m[2] } : { name: h || 'home' }; }
+function route() { const h = (location.hash || '#home').slice(1); const m = /^(task|word|lib|rep)-(.+)$/.exec(h); return m ? { name: m[1], id: m[2] } : { name: h || 'home' }; }
 function go(h) { if (location.hash === '#' + h) render(); else location.hash = h; }
 window.addEventListener('hashchange', () => { closePop(); render(); $('.main') && ($('.main').scrollTop = 0); });
 
@@ -27,8 +27,8 @@ document.addEventListener('click', e => { if (e.target.closest('[data-close]')) 
 function shell() {
   const r = route(), m = me(), myN = TASKS.filter(x => owner(x) === S.me).length, un = S.notifs.filter(x => x.un).length + (S._seen ? 0 : 3);
   document.documentElement.dir = isAr() ? 'rtl' : 'ltr'; document.documentElement.lang = S.lang;
-  const nav = [['home', 'home', 'Home'], ['tasks', 'tasks', 'Task Center', myN], ['reports', 'lib', 'Reports library']];
-  if (role() !== 'officer') nav.push(['team', 'users', 'Team & workload'], ['analytics', 'chart', 'Analytics']);
+  const nav = [['home', 'home', 'Home'], ['tasks', 'tasks', 'Task Center', myN], ['library', 'lib', 'Library'], ['reports', 'chart', 'Reports']];
+  if (role() !== 'officer') nav.push(['team', 'users', 'Team & workload']);
   nav.push(['settings', 'gear', 'Settings']);
   const spaces = ['MSD', 'PSD'].filter(d => role() === 'director' || m.dept === d || role() === 'officer' && m.dept === d);
   const sp = spaces.map(d => {
@@ -45,8 +45,8 @@ function shell() {
   </header>
   <div class="shell"><aside class="side ${S.side ? '' : 'min'}">
     <div class="top"><button class="collapse" data-collapse aria-label="Toggle sidebar">${ic('sidebar')}</button></div>
-    <nav class="nav">${nav.map(n => `<button data-go="${n[0]}" class="${r.name === n[0] || (n[0] === 'tasks' && r.name === 'task') || (n[0] === 'reports' && r.name === 'report') ? 'on' : ''}">${ic(n[1])}<span>${esc(t(n[2]))}</span>${n[3] ? `<span class="cnt">${n[3]}</span>` : ''}</button>`).join('')}</nav>
-    <div class="sec-t">${isAr() ? 'المساحات' : 'Spaces'}</div><div class="space">${sp}</div>
+    <nav class="nav">${nav.map(n => `<button data-go="${n[0]}" class="${r.name === n[0] || (n[0] === 'tasks' && r.name === 'task') || (n[0] === 'library' && r.name === 'lib') || (n[0] === 'reports' && (r.name === 'rep' || r.name === 'analytics')) ? 'on' : ''}">${ic(n[1])}<span>${esc(t(n[2]))}</span>${n[3] ? `<span class="cnt">${n[3]}</span>` : ''}</button>`).join('')}</nav>
+    <div class="sec-t">${isAr() ? 'المساحات' : 'Spaces'}<button class="sec-add" data-newspace title="${isAr() ? 'مساحة جديدة' : 'New space'}" aria-label="New space">${ic('plus', 's')}</button></div><div class="space">${sp}${customSpaces(r)}</div>
     <div class="sec-t">${isAr() ? 'العروض المحفوظة' : 'Saved views'}</div>
     <nav class="nav">${[['risk', 'alert', isAr() ? 'معرضة للتأخير' : 'At risk & overdue'], ['pause', 'pause', isAr() ? 'بانتظار مدخلات' : 'Waiting on others'], ['returned', 'refresh', isAr() ? 'معادة للتعديل' : 'Returned to me']].map(v => `<button data-saved="${v[0]}">${ic(v[1])}<span>${esc(v[2])}</span></button>`).join('')}</nav>
     <div class="side-foot tiny muted">${isAr() ? 'بيانات تجريبية · التغييرات محفوظة في هذه الجلسة فقط' : 'Sample data · changes last for this session'}<br>${S.ai ? `<span class="ai-text b">● ${isAr() ? 'الذكاء الاصطناعي متصل' : 'Live AI connected'}</span>` : `<span>${isAr() ? 'ردود الذكاء الاصطناعي تجريبية' : 'AI answers are scripted samples'}</span>`}</div>
@@ -60,8 +60,9 @@ function render() {
   try {
     if (r.name === 'task' && byId(r.id)) main.outerHTML = detailPage(byId(r.id));
     else if (r.name === 'word' && byId(r.id)) { main.innerHTML = detailHome(); document.body.insertAdjacentHTML('beforeend', wordPage(byId(r.id))); }
-    else if (r.name === 'report') main.innerHTML = reportPage(r.id);
-    else main.innerHTML = ({ home: dashPage, tasks: tcPage, reports: libPage, analytics: anaPage, team: teamPage, settings: setPage }[r.name] || dashPage)();
+    else if (r.name === 'lib') main.innerHTML = reportPage(r.id);
+    else if (r.name === 'rep') main.innerHTML = repDetail(r.id);
+    else main.innerHTML = ({ home: dashPage, tasks: tcPage, library: libPage, reports: repCatalog, analytics: repCatalog, team: teamPage, settings: setPage }[r.name] || dashPage)();
   } catch (e) { console.error(e); main.innerHTML = `<div class="page"><div class="banner err">${ic('alert')}<span class="t">Something went wrong rendering this view: ${esc(e.message)}</span><button class="btn" data-go="home">Home</button></div></div>`; }
   after(r);
   if ($('.main') && r.name !== 'task') $('.main').scrollTop = y;
@@ -70,7 +71,7 @@ function detailHome() { return `<div class="page"></div>`; }
 function after(r) {
   drawCharts();
   if (r.name === 'word') wordAfter(byId(r.id));
-  if (r.name === 'report') rvAfter(); else if ($('.main')) $('.main').onscroll = null;
+  if (r.name === 'lib') rvAfter(); else if ($('.main')) $('.main').onscroll = null;
   if (r.name === 'task') { const m = $('.msgs'); m && (m.parentElement.scrollTop = 1e6); }
   if (r.name === 'tasks' && S.view === 'board') boardDnD();
   if (r.name === 'tasks' && S.view === 'gantt') { const g = $('.gantt'), td = $('.g-today'); if (g && td) g.scrollLeft = isAr() ? -Math.max(0, 300 + 14 * 34) : Math.max(0, 14 * 34); }
@@ -78,7 +79,7 @@ function after(r) {
 
 /* ---------- global clicks ---------- */
 document.addEventListener('click', e => {
-  const b = e.target.closest('button,[data-open],[data-go],[data-newtask],a[data-go],.lrow,.kcard,tr.r,.g-name,.g-bar,.ev,.dep,.notif,.it,.wl .cell');
+  const b = e.target.closest('button,[data-open],[data-go],[data-newtask],a[data-go],.lrow,.kcard,tr.r,.g-name,.g-bar,.ev,.dep,.brief-row,.notif,.it,.wl .cell');
   if (!b) return;
   const d = b.dataset;
   if (d.go) { if (innerWidth < 760 && b.closest('.side')) S.side = false; go(d.go); return; }
@@ -101,7 +102,7 @@ document.addEventListener('click', e => {
   if (d.newtask != null) { newTask(); return; }
   if (d.cal) { S.calMonth += +d.cal; render(); return; }
   if (d.plan != null) { planDay(); return; }
-  if (b.matches('.lrow:not(.hd),.kcard,tr.r,.g-name,.g-bar,.ev,.dep,.wl .cell') && b.dataset.id) { go('task-' + b.dataset.id); return; }
+  if (b.matches('.lrow:not(.hd),.kcard,tr.r,.g-name,.g-bar,.ev,.dep,.brief-row,.wl .cell') && b.dataset.id) { go('task-' + b.dataset.id); return; }
 });
 document.addEventListener('input', e => { if (e.target.id === 'tcq') { S.q = e.target.value; clearTimeout(S._qt); S._qt = setTimeout(() => { const p = e.target.selectionStart; render(); const i = $('#tcq'); if (i) { i.focus(); i.setSelectionRange(p, p); } }, 180); } });
 
@@ -148,7 +149,7 @@ function tcPage() {
     <div class="tc-head"><div class="ai-card ai-insight">${SPARK(20)}<div class="t"><b class="ai-text">${isAr() ? 'رؤية الذكاء الاصطناعي' : 'AI insight'}</b> · ${esc(insight)}${isAr() ? 'ابدأ بالمهام ذات الأولوية الأعلى.' : 'Start with the highest-urgency items below.'}</div>${risk.length ? `<button class="btn sm" data-fset="sla:risk">${isAr() ? 'عرض المعرضة' : 'Show at-risk'}</button>` : ''}</div>
     <div class="views">${VIEWS.map(v => `<button data-view="${v[0]}" class="${S.view === v[0] ? 'on' : ''}">${ic(v[1])}${esc(t(v[2]))}</button>`).join('')}<span class="sp"></span></div>
     <div class="toolbar"><label class="srch">${ic('search', 's')}<input id="tcq" placeholder="${esc(isAr() ? 'تصفية المهام…' : 'Filter tasks…')}" value="${esc(S.q)}"></label>
-      <div class="seg"><button data-mine="1" class="${S.mine ? 'on' : ''}">${esc(role() === 'officer' ? t('Assigned to me') : (isAr() ? 'بانتظار إجرائي' : 'Needs my action'))}</button><button data-mine="0" class="${!S.mine ? 'on' : ''}">${esc(t('All visible'))}</button></div>
+      ${spaceChip()}<div class="seg"><button data-mine="1" class="${S.mine ? 'on' : ''}">${esc(role() === 'officer' ? t('Assigned to me') : (isAr() ? 'بانتظار إجرائي' : 'Needs my action'))}</button><button data-mine="0" class="${!S.mine ? 'on' : ''}">${esc(t('All visible'))}</button></div>
       ${role() === 'director' ? fl('dept', t('Department'), S.f.dept) : ''}${fl('type', t('Type'), S.f.type !== 'all' ? tyl(S.f.type) : '')}${fl('prio', t('Priority'), S.f.prio !== 'all' ? (isAr() ? I18N.ar[S.f.prio] : PRL[S.f.prio]) : '')}${fl('sla', t('SLA'), { ok: isAr() ? 'ضمن المدة' : 'On track', risk: isAr() ? 'معرضة' : 'At risk', late: isAr() ? 'متأخرة' : 'Overdue', pause: isAr() ? 'موقوفة' : 'Paused' }[S.f.sla] || '')}
       ${S.view === 'list' ? `<button class="fbtn" data-fmenu="group">${ic('layers', 's')}${esc(t('Group by'))}: ${esc({ status: t('Status'), type: t('Type'), owner: isAr() ? 'المسؤول' : 'Owner', priority: t('Priority'), dept: t('Department') }[S.group])}</button>` : ''}
       ${fcount ? `<button class="btn ghost sm" data-clear>${ic('x', 's')}${isAr() ? 'مسح' : 'Clear'} (${fcount})</button>` : ''}</div></div>
@@ -177,7 +178,7 @@ function kcard(tk) {
     <div class="meta">${slaChip(tk)}${prio(tk.priority)}</div>${tk.hold ? `<div class="tiny" style="color:var(--warn700)">${ic('pause', 's')} ${esc(tk.hold)}</div>` : ''}
     <div class="row between"><span class="row" style="gap:6px">${av(o, 'sm')}<span class="tiny muted">${esc(stageName(tk))}</span></span><span class="tiny muted row" style="gap:8px">${tk.returned ? `<span class="loop">${ic('refresh', 's')}${tk.returned}</span>` : ''}<span>${ic('file', 's')} ${tk.docs.length}</span><span>${ic('msg', 's')} ${tk.comments.length}</span></span></div></div>`;
 }
-function boardView(L) { return `<div class="board">${STATUS.map(s => { const C = L.filter(x => x.status === s).sort((a, b) => urg(a) - urg(b)); return `<div class="bcol" data-col="${s}"><div class="bcol-h">${pill(s)}<span class="n">${C.length}</span></div><div class="bcol-b">${C.map(kcard).join('') || `<div class="tiny muted" style="padding:10px;text-align:center">${isAr() ? 'لا شيء هنا' : 'Nothing here'}</div>`}</div></div>`; }).join('')}</div>`; }
+function boardView(L) { return `<div class="board">${STATUS.map(s => { const C = L.filter(x => x.status === s).sort((a, b) => urg(a) - urg(b)); return `<div class="bcol st-col-${s}" data-col="${s}"><div class="bcol-h"><span class="bdot"></span><b>${esc(stl(s))}</b><span class="n">${C.length}</span></div><div class="bcol-b">${C.map(kcard).join('')}<div class="bdrop">${C.length ? (isAr() ? 'أفلت هنا للنقل' : 'Drop here to move') : `${ic('inbox')}<span>${isAr() ? 'لا مهام في هذه الحالة' : 'No tasks in this status'}</span>`}</div></div></div>`; }).join('')}</div>`; }
 function boardDnD() {
   let dragId = null;
   $$('.kcard').forEach(c => { c.addEventListener('dragstart', e => { dragId = c.dataset.id; c.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; }); c.addEventListener('dragend', () => c.classList.remove('drag')); });
@@ -248,16 +249,16 @@ function cmdk() {
     const q = inp.value.trim().toLowerCase();
     const T = TASKS.filter(x => !q || (x.id + ' ' + ttl(x) + ' ' + CLIENTS[x.client].en + ' ' + CLIENTS[x.client].sector).toLowerCase().includes(q)).slice(0, 6);
     const R = LIB.filter(x => q && (x.title + ' ' + x.type + ' ' + x.sector).toLowerCase().includes(q)).slice(0, 4);
-    const Pg = [['home', 'Home'], ['tasks', 'Task Center'], ['reports', 'Reports library'], ['analytics', 'Analytics'], ['team', 'Team & workload'], ['settings', 'Settings']].filter(p => !q || t(p[1]).toLowerCase().includes(q) || p[1].toLowerCase().includes(q));
+    const Pg = [['home', 'Home'], ['tasks', 'Task Center'], ['library', 'Library'], ['reports', 'Reports'], ['team', 'Team & workload'], ['settings', 'Settings']].filter(p => !q || t(p[1]).toLowerCase().includes(q) || p[1].toLowerCase().includes(q));
     const items = [];
     if (q) items.push({ g: 'AI', h: `<span class="it" data-k="ai">${SPARK(16)}<span>${isAr() ? 'اسأل الذكاء الاصطناعي:' : 'Ask AI:'} <b>${esc(inp.value)}</b></span></span>` });
     T.forEach(x => items.push({ g: isAr() ? 'المهام' : 'Tasks', h: `<span class="it" data-k="t:${x.id}">${tchip(x)}<span class="grow">${esc(ttl(x))}<div class="tiny muted">${x.id} · ${esc(stageName(x))}</div></span>${slaChip(x)}</span>` }));
-    R.forEach(x => items.push({ g: isAr() ? 'مكتبة التقارير' : 'Reports library', h: `<span class="it" data-k="r:${x.id}">${ic('lib')}<span class="grow">${esc(x.type + ' — ' + x.title)}<div class="tiny muted">${esc(x.sector)} · ${x.year}</div></span></span>` }));
+    R.forEach(x => items.push({ g: isAr() ? 'المكتبة' : 'Library', h: `<span class="it" data-k="r:${x.id}">${ic('lib')}<span class="grow">${esc(x.type + ' — ' + x.title)}<div class="tiny muted">${esc(x.sector)} · ${x.year}</div></span></span>` }));
     Pg.forEach(p => items.push({ g: isAr() ? 'الصفحات' : 'Pages', h: `<span class="it" data-k="p:${p[0]}">${ic('right')}<span>${esc(t(p[1]))}</span></span>` }));
     items.push({ g: isAr() ? 'إجراءات' : 'Actions', h: `<span class="it" data-k="new">${ic('plus')}<span>${esc(t('New task'))}</span></span>` }, { g: isAr() ? 'إجراءات' : 'Actions', h: `<span class="it" data-k="lang">${ic('globe')}<span>${isAr() ? 'التبديل إلى English' : 'Switch to العربية'}</span></span>` });
     let g0 = ''; $('#ckr').innerHTML = items.map((x, i) => { const gh = x.g !== g0 ? `<div class="gt">${esc(x.g)}</div>` : ''; g0 = x.g; return gh + x.h.replace('class="it"', `class="it ${i === sel ? 'act' : ''}"`); }).join('');
   };
-  const run = k => { if (!k) return; closeModal(); if (k === 'ai') askGlobal(inp.value); else if (k.startsWith('t:')) go('task-' + k.slice(2)); else if (k.startsWith('r:')) go('report-' + k.slice(2)); else if (k.startsWith('p:')) go(k.slice(2)); else if (k === 'new') newTask(); else if (k === 'lang') { S.lang = isAr() ? 'en' : 'ar'; LS.set('lang', S.lang); render(); } };
+  const run = k => { if (!k) return; closeModal(); if (k === 'ai') askGlobal(inp.value); else if (k.startsWith('t:')) go('task-' + k.slice(2)); else if (k.startsWith('r:')) go('lib-' + k.slice(2)); else if (k.startsWith('p:')) go(k.slice(2)); else if (k === 'new') newTask(); else if (k === 'lang') { S.lang = isAr() ? 'en' : 'ar'; LS.set('lang', S.lang); render(); } };
   inp.addEventListener('input', () => { sel = 0; draw(); });
   inp.addEventListener('keydown', e => { const n = $$('#ckr .it').length; if (e.key === 'ArrowDown') { sel = (sel + 1) % n; draw(); e.preventDefault(); } if (e.key === 'ArrowUp') { sel = (sel - 1 + n) % n; draw(); e.preventDefault(); } if (e.key === 'Enter') { const a = $$('#ckr .it')[sel]; a && run(a.dataset.k); } });
   $('#ckr').addEventListener('click', e => { const a = e.target.closest('.it'); a && run(a.dataset.k); });

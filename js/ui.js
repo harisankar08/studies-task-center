@@ -2,7 +2,7 @@
 const LOGO = window.SIDF_LOGO || '';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-function route() { const h = (location.hash || '#home').slice(1); const m = /^(task|word)-(.+)$/.exec(h); return m ? { name: m[1], id: m[2] } : { name: h || 'home' }; }
+function route() { const h = (location.hash || '#home').slice(1); const m = /^(task|word|report)-(.+)$/.exec(h); return m ? { name: m[1], id: m[2] } : { name: h || 'home' }; }
 function go(h) { if (location.hash === '#' + h) render(); else location.hash = h; }
 window.addEventListener('hashchange', () => { closePop(); render(); $('.main') && ($('.main').scrollTop = 0); });
 
@@ -45,7 +45,7 @@ function shell() {
   </header>
   <div class="shell"><aside class="side ${S.side ? '' : 'min'}">
     <div class="top"><button class="collapse" data-collapse aria-label="Toggle sidebar">${ic('sidebar')}</button></div>
-    <nav class="nav">${nav.map(n => `<button data-go="${n[0]}" class="${r.name === n[0] || (n[0] === 'tasks' && r.name === 'task') ? 'on' : ''}">${ic(n[1])}<span>${esc(t(n[2]))}</span>${n[3] ? `<span class="cnt">${n[3]}</span>` : ''}</button>`).join('')}</nav>
+    <nav class="nav">${nav.map(n => `<button data-go="${n[0]}" class="${r.name === n[0] || (n[0] === 'tasks' && r.name === 'task') || (n[0] === 'reports' && r.name === 'report') ? 'on' : ''}">${ic(n[1])}<span>${esc(t(n[2]))}</span>${n[3] ? `<span class="cnt">${n[3]}</span>` : ''}</button>`).join('')}</nav>
     <div class="sec-t">${isAr() ? 'المساحات' : 'Spaces'}</div><div class="space">${sp}</div>
     <div class="sec-t">${isAr() ? 'العروض المحفوظة' : 'Saved views'}</div>
     <nav class="nav">${[['risk', 'alert', isAr() ? 'معرضة للتأخير' : 'At risk & overdue'], ['pause', 'pause', isAr() ? 'بانتظار مدخلات' : 'Waiting on others'], ['returned', 'refresh', isAr() ? 'معادة للتعديل' : 'Returned to me']].map(v => `<button data-saved="${v[0]}">${ic(v[1])}<span>${esc(v[2])}</span></button>`).join('')}</nav>
@@ -60,6 +60,7 @@ function render() {
   try {
     if (r.name === 'task' && byId(r.id)) main.outerHTML = detailPage(byId(r.id));
     else if (r.name === 'word' && byId(r.id)) { main.innerHTML = detailHome(); document.body.insertAdjacentHTML('beforeend', wordPage(byId(r.id))); }
+    else if (r.name === 'report') main.innerHTML = reportPage(r.id);
     else main.innerHTML = ({ home: dashPage, tasks: tcPage, reports: libPage, analytics: anaPage, team: teamPage, settings: setPage }[r.name] || dashPage)();
   } catch (e) { console.error(e); main.innerHTML = `<div class="page"><div class="banner err">${ic('alert')}<span class="t">Something went wrong rendering this view: ${esc(e.message)}</span><button class="btn" data-go="home">Home</button></div></div>`; }
   after(r);
@@ -69,6 +70,7 @@ function detailHome() { return `<div class="page"></div>`; }
 function after(r) {
   drawCharts();
   if (r.name === 'word') wordAfter(byId(r.id));
+  if (r.name === 'report') rvAfter(); else if ($('.main')) $('.main').onscroll = null;
   if (r.name === 'task') { const m = $('.msgs'); m && (m.parentElement.scrollTop = 1e6); }
   if (r.name === 'tasks' && S.view === 'board') boardDnD();
   if (r.name === 'tasks' && S.view === 'gantt') { const g = $('.gantt'), td = $('.g-today'); if (g && td) g.scrollLeft = isAr() ? -Math.max(0, 300 + 14 * 34) : Math.max(0, 14 * 34); }
@@ -167,7 +169,7 @@ function listView(L) {
   const ks = Object.keys(groups).sort((a, b) => order ? order.indexOf(a) - order.indexOf(b) : a.localeCompare(b));
   const lab = k => S.group === 'status' ? pill(k) : S.group === 'type' ? `<b>${esc(tyl(k))}</b>` : S.group === 'owner' ? `${av(k === 'none' ? null : k, 'sm')}<b>${esc(k === 'none' ? (isAr() ? 'مكتملة' : 'Completed') : nm(k))}</b>` : S.group === 'priority' ? prio(k) : `<span class="tchip dept-${k}">${k}</span>`;
   const hd = `<div class="lrow hd"><span></span><span>${isAr() ? 'المهمة' : 'Task'}</span><span class="c-type">${t('Type')}</span><span>${isAr() ? 'المسؤول الحالي' : 'Current owner'}</span><span>${t('Due')}</span><span>${t('SLA')}</span><span class="c-prio">${t('Priority')}</span><span class="c-prog">${t('Stage')}</span></div>`;
-  return ks.map(k => `<div class="grp ${S.closedGroups[k] ? 'closed' : ''}"><div class="grp-h" data-grp="${esc(k)}">${ic('down', 'chev')}${lab(k)}<span class="cnt">${groups[k].length}</span></div><div class="rows">${hd}${groups[k].map(lrow).join('')}${role() === 'dm' || role() === 'director' ? `<div class="addrow" data-newtask>${ic('plus', 's')}${esc(t('New task'))}</div>` : ''}</div></div>`).join('');
+  return (ks.length ? `<div class="lhead">${hd}</div>` : `<div class="card empty">${isAr() ? 'لا توجد مهام مطابقة' : 'No tasks match these filters'}</div>`) + ks.map(k => `<div class="grp ${S.closedGroups[k] ? 'closed' : ''}"><div class="grp-h" data-grp="${esc(k)}">${ic('down', 'chev')}${lab(k)}<span class="cnt">${groups[k].length}</span></div><div class="rows">${groups[k].map(lrow).join('')}${role() === 'dm' || role() === 'director' ? `<div class="addrow" data-newtask>${ic('plus', 's')}${esc(t('New task'))}</div>` : ''}</div></div>`).join('');
 }
 function kcard(tk) {
   const o = owner(tk) || tk.officer;
@@ -255,7 +257,7 @@ function cmdk() {
     items.push({ g: isAr() ? 'إجراءات' : 'Actions', h: `<span class="it" data-k="new">${ic('plus')}<span>${esc(t('New task'))}</span></span>` }, { g: isAr() ? 'إجراءات' : 'Actions', h: `<span class="it" data-k="lang">${ic('globe')}<span>${isAr() ? 'التبديل إلى English' : 'Switch to العربية'}</span></span>` });
     let g0 = ''; $('#ckr').innerHTML = items.map((x, i) => { const gh = x.g !== g0 ? `<div class="gt">${esc(x.g)}</div>` : ''; g0 = x.g; return gh + x.h.replace('class="it"', `class="it ${i === sel ? 'act' : ''}"`); }).join('');
   };
-  const run = k => { if (!k) return; closeModal(); if (k === 'ai') askGlobal(inp.value); else if (k.startsWith('t:')) go('task-' + k.slice(2)); else if (k.startsWith('r:')) { go('reports'); setTimeout(() => libPreview(k.slice(2)), 50); } else if (k.startsWith('p:')) go(k.slice(2)); else if (k === 'new') newTask(); else if (k === 'lang') { S.lang = isAr() ? 'en' : 'ar'; LS.set('lang', S.lang); render(); } };
+  const run = k => { if (!k) return; closeModal(); if (k === 'ai') askGlobal(inp.value); else if (k.startsWith('t:')) go('task-' + k.slice(2)); else if (k.startsWith('r:')) go('report-' + k.slice(2)); else if (k.startsWith('p:')) go(k.slice(2)); else if (k === 'new') newTask(); else if (k === 'lang') { S.lang = isAr() ? 'en' : 'ar'; LS.set('lang', S.lang); render(); } };
   inp.addEventListener('input', () => { sel = 0; draw(); });
   inp.addEventListener('keydown', e => { const n = $$('#ckr .it').length; if (e.key === 'ArrowDown') { sel = (sel + 1) % n; draw(); e.preventDefault(); } if (e.key === 'ArrowUp') { sel = (sel - 1 + n) % n; draw(); e.preventDefault(); } if (e.key === 'Enter') { const a = $$('#ckr .it')[sel]; a && run(a.dataset.k); } });
   $('#ckr').addEventListener('click', e => { const a = e.target.closest('.it'); a && run(a.dataset.k); });

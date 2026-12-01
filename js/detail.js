@@ -111,8 +111,8 @@ function detailPage(tk) {
   const body = { overview: tabOverview, client: tabClient, docs: tabDocs, versions: tabVersions, activity: tabActivity }[S.tab] || tabOverview;
   const rail = [['ai', 'spark', isAr() ? 'الذكاء' : 'AI'], ['cmts', 'msg', isAr() ? 'تعليقات' : 'Comments', tk.comments.length], ['act', 'act', isAr() ? 'السجل' : 'Activity']];
   return `<main class="main td" id="main"><div class="td-main"><div class="td-in">
-    <div class="crumb"><button data-go="tasks">${esc(t('Task Center'))}</button>${ic(isAr() ? 'left' : 'right', 's')}<span>${tk.dept === 'PSD' ? (isAr() ? 'الدراسات الفنية' : 'Project Studies') : (isAr() ? 'الدراسات التسويقية' : 'Market Studies')}</span>${ic(isAr() ? 'left' : 'right', 's')}<span>${esc(tyl(tk.type))}</span></div>
-    <header class="tdh"><div class="tdh-l"><div class="td-meta"><button class="td-id" data-copyid="${tk.id}" title="${isAr() ? 'نسخ' : 'Copy ID'}">${tk.id}</button>${tchip(tk)}${pill(tk.status)}${prio(tk.priority)}</div><h1>${esc(ttl(tk))}</h1><div class="td-sub">${esc(c.sector)} · ${esc(c.city)} · ${esc(tk.origin)}</div></div><div class="acts">${primaryActs(tk)}</div></header>
+    ${subbar([[t('Task Center'), 'tasks'], [tk.dept === 'PSD' ? (isAr() ? 'الدراسات الفنية' : 'Project Studies') : (isAr() ? 'الدراسات التسويقية' : 'Market Studies'), 'tasks', tk.dept], [tyl(tk.type), 'tasks', tk.dept + ':' + tk.type], [tk.id]], 'tasks', `<button class="btn sm ghost" data-copyid="${tk.id}">${ic('link', 's')}${isAr() ? 'نسخ المعرّف' : 'Copy ID'}</button>`)}
+    <header class="tdh"><div class="tdh-l"><div class="td-meta">${tchip(tk)}${pill(tk.status)}${prio(tk.priority)}</div><h1>${esc(ttl(tk))}</h1><div class="td-sub">${esc(c.sector)} · ${esc(c.city)} · ${esc(tk.origin)}</div></div><div class="acts">${primaryActs(tk)}</div></header>
     ${stageTracker(tk)}
     <div class="td-grid"><div class="td-body"><div class="tabs">${tabs.map(x => `<button data-tab="${x[0]}" class="${S.tab === x[0] ? 'on' : ''}">${esc(t(x[1]))}${x[2] ? `<span class="n">${x[2]}</span>` : ''}</button>`).join('')}</div><div class="td-tab">${body(tk)}</div></div>${propsPanel(tk)}</div>
   </div></div>

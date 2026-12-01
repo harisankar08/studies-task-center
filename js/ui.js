@@ -4,7 +4,16 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 function route() { const h = (location.hash || '#home').slice(1); const m = /^(task|word|lib|rep)-(.+)$/.exec(h); return m ? { name: m[1], id: m[2] } : { name: h || 'home' }; }
 function go(h) { if (location.hash === '#' + h) render(); else location.hash = h; }
-window.addEventListener('hashchange', () => { closePop(); render(); $('.main') && ($('.main').scrollTop = 0); });
+const NAVH = [];
+window.addEventListener('hashchange', e => { const old = (e.oldURL.split('#')[1] || 'home'); if (S._back) S._back = false; else if (old !== location.hash.slice(1)) { NAVH.push(old); if (NAVH.length > 50) NAVH.shift(); } closePop(); render(); $('.main') && ($('.main').scrollTop = 0); });
+function goBack(fallback) { const prev = NAVH.pop(); if (prev && prev !== location.hash.slice(1)) { S._back = true; location.hash = prev; } else go(fallback || 'home'); }
+/* consistent sub-header for every detail page: Back · breadcrumb · page actions */
+function subbar(crumbs, fallback, acts) {
+  const prev = NAVH[NAVH.length - 1], lbl = prev ? backLabel(prev) : backLabel(fallback);
+  return `<div class="subbar"><button class="back" data-back="${esc(fallback)}" title="${esc(lbl)}">${ic('back')}<span>${esc(isAr() ? 'رجوع' : 'Back')}</span></button><span class="sb-sep"></span><nav class="crumbs" aria-label="Breadcrumb">${crumbs.map((c, i) => i < crumbs.length - 1 ? `<button data-go="${esc(c[1])}"${c[2] ? ` data-crumbf="${esc(c[2])}"` : ''}>${esc(c[0])}</button>${ic(isAr() ? 'left' : 'right', 's')}` : `<span aria-current="page">${esc(c[0])}</span>`).join('')}</nav><span class="grow"></span>${acts || ''}</div>`;
+}
+function backLabel(h) { const n = (h || '').split('-')[0]; return (isAr() ? 'رجوع إلى ' : 'Back to ') + ({ home: t('Home'), tasks: t('Task Center'), task: isAr() ? 'المهمة' : 'task', library: t('Library'), lib: t('Library'), reports: t('Reports'), rep: t('Reports'), team: t('Team & workload'), settings: t('Settings') }[n] || t('Home')); }
+document.addEventListener('click', e => { const b = e.target.closest('[data-back]'); if (b) { e.stopPropagation(); goBack(b.dataset.back); } const c = e.target.closest('[data-crumbf]'); if (c) { const [dp, ty] = c.dataset.crumbf.split(':'); S.f = { dept: dp, type: ty || 'all', prio: 'all', sla: 'all' }; S.mine = false; } }, true);
 
 /* ---------- toasts / popovers / modals ---------- */
 function toast(msg, icon = 'check') { let w = $('.toast-w'); if (!w) { w = document.createElement('div'); w.className = 'toast-w'; document.body.appendChild(w); } const d = document.createElement('div'); d.className = 'toast'; d.innerHTML = ic(icon) + '<span></span>'; d.querySelector('span').textContent = msg; w.appendChild(d); setTimeout(() => d.remove(), 3200); }

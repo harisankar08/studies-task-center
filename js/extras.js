@@ -2,7 +2,7 @@
 S.spaces = LS.get('spaces', []);
 const SP_COLORS = ['#517632', '#2A6193', '#6A47D6', '#B25B00', '#0E7A7A', '#C2547A', '#474D43'];
 function spaceMatch(x) { const id = S.f && S.f.space; if (!id || id === 'all') return true; const sp = S.spaces.find(s => s.id === id); return !sp || (sp.types.includes(x.type) && (sp.dept === 'ALL' || x.dept === sp.dept)); }
-function spTasks(sp, ty) { return TASKS.filter(x => x.status !== 'approved' && !x.archived && (sp.dept === 'ALL' || x.dept === sp.dept) && (ty ? x.type === ty : sp.types.includes(x.type))).length; }
+function spTasks(sp, ty) { return (role() === 'officer' ? visible() : TASKS).filter(x => x.status !== 'approved' && !x.archived && (sp.dept === 'ALL' || x.dept === sp.dept) && (ty ? x.type === ty : sp.types.includes(x.type))).length; }
 function customSpaces(r) {
   const m = me(), L = S.spaces.filter(x => role() === 'director' || x.owner === S.me || x.dept === 'ALL' || x.dept === m.dept);
   return L.map(x => { const on = r.name === 'tasks' && S.f.space === x.id; return `<details open><summary><span class="sq" style="background:${x.color}">${esc(x.name.trim()[0].toUpperCase())}</span><span class="sp-nm">${esc(x.name)}</span><button class="sp-ed" data-editspace="${x.id}" title="${isAr() ? 'تعديل' : 'Edit space'}">${ic('more', 's')}</button></summary><div class="lst">

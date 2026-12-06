@@ -54,7 +54,7 @@ const COLORS = ['#517632', '#2A6193', '#7C5CE0', '#B8631A', '#1D7A75', '#A23A6E'
 const pc = id => COLORS[[...String(id)].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length];
 const nm = id => !id ? '—' : id === 'system' ? (isAr() ? 'النظام' : 'System') : id === 'client' ? (isAr() ? 'العميل' : 'Client') : (PEOPLE[id] ? (isAr() ? PEOPLE[id].ar : PEOPLE[id].name) : id);
 const ini = id => !PEOPLE[id] ? (id === 'system' ? 'T+' : 'CL') : PEOPLE[id].name.replace('Dr. ', '').split(' ').map(x => x[0]).slice(0, 2).join('');
-const av = (id, c = '') => id ? `<span class="av ${c}" style="background:${id === 'system' ? '#699843' : pc(id)}" title="${esc(nm(id))}">${esc(ini(id))}</span>` : `<span class="av ${c}" style="background:#C9CEC4" title="Unassigned">?</span>`;
+const av = (id, c = '') => id ? ((typeof avSvg === 'function' && avSvg(id)) ? `<span class="av img ${c}" title="${esc(nm(id))}"><img src="${avSvg(id)}" alt=""></span>` : `<span class="av ${c}" style="background:${id === 'system' ? '#699843' : pc(id)}" title="${esc(nm(id))}">${esc(ini(id))}</span>`) : `<span class="av ${c}" style="background:#C9CEC4" title="Unassigned">?</span>`;
 const ptitle = id => PEOPLE[id] ? (isAr() ? PEOPLE[id].titleAr : PEOPLE[id].title) : '';
 const me = () => PEOPLE[S.me];
 const role = () => me().role;
@@ -97,8 +97,9 @@ const urg = tk => { if (tk.status === 'approved') return 999; const s = slaOf(tk
 
 function visible() {
   const r = role(), d = me().dept;
-  let L = TASKS.filter(x => !x.archived && (r === 'director' || x.dept === d || (r === 'officer' && x.officer === S.me)));
-  if (S.mine) L = L.filter(x => r === 'officer' ? (x.officer === S.me || owner(x) === S.me) : owner(x) === S.me);
+  if (r === 'officer') return TASKS.filter(x => !x.archived && (x.officer === S.me || owner(x) === S.me));
+  let L = TASKS.filter(x => !x.archived && (r === 'director' || x.dept === d));
+  if (S.mine) L = L.filter(x => owner(x) === S.me);
   return L;
 }
 function filtered() {

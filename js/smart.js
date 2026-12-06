@@ -22,7 +22,7 @@ function smartDoc(tk) {
   const secs = sbSections(tk), c = CLIENTS[tk.client];
   const d = document.createElement('div');
   d.innerHTML = `<div class="doc-t">${esc(TYPES[tk.type].en)}</div><div class="doc-s">${esc(c.en)} · ${esc(c.la)} · ${tk.id} · v0.1 · ${isAr() ? 'مسودة' : 'Draft'}</div>` +
-    secs.map((s, i) => `<section class="sb-sec" data-sb="${i}" data-sid="${s[0]}"><h1>${i + 1}. ${esc(isAr() ? s[2] : s[1])}</h1><div class="ai-gen sb-c">${s[3]}</div></section>`).join('');
+    secs.map((s, i) => `<section class="sb-sec" data-sb="${i}" data-sid="${s[0]}"><h1>${i + 1}. ${esc(s[1])}</h1><div class="ai-gen sb-c">${s[3]}</div></section>`).join('');
   d.querySelectorAll('.rcmt,button').forEach(n => n.remove());
   return d.innerHTML;
 }

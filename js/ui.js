@@ -56,8 +56,6 @@ function shell() {
     <div class="top"><button class="collapse" data-collapse aria-label="Toggle sidebar">${ic('sidebar')}</button></div>
     <nav class="nav">${nav.map(n => `<button data-go="${n[0]}" class="${r.name === n[0] || (n[0] === 'tasks' && r.name === 'task') || (n[0] === 'library' && r.name === 'lib') || (n[0] === 'reports' && (r.name === 'rep' || r.name === 'analytics')) ? 'on' : ''}">${ic(n[1])}<span>${esc(t(n[2]))}</span>${n[3] ? `<span class="cnt">${n[3]}</span>` : ''}</button>`).join('')}</nav>
     <div class="sec-t">${isAr() ? 'المساحات' : 'Spaces'}<button class="sec-add" data-newspace title="${isAr() ? 'مساحة جديدة' : 'New space'}" aria-label="New space">${ic('plus', 's')}</button></div><div class="space">${sp}${customSpaces(r)}</div>
-    <div class="sec-t">${isAr() ? 'العروض المحفوظة' : 'Saved views'}</div>
-    <nav class="nav">${[['risk', 'alert', isAr() ? 'معرضة للتأخير' : 'At risk & overdue'], ['pause', 'pause', isAr() ? 'بانتظار مدخلات' : 'Waiting on others'], ['returned', 'refresh', isAr() ? 'معادة للتعديل' : 'Returned to me']].map(v => `<button data-saved="${v[0]}">${ic(v[1])}<span>${esc(v[2])}</span></button>`).join('')}</nav>
   </aside><main class="main" id="main"></main></div>`;
 }
 
@@ -192,14 +190,14 @@ function filtersPop(b) {
 function stepMini(tk) { const n = tk.director ? 7 : 6, c = Math.min(tk.status === 'approved' ? n : tk.stage, n); return `<div class="row" style="gap:6px"><div class="bar" style="flex:1;max-width:64px"><i style="width:${Math.round(c / n * 100)}%;background:${tk.status === 'returned' ? 'var(--err)' : 'var(--g500)'}"></i></div><span class="tiny muted nowrap">${c}/${n}</span></div>`; }
 function lrow(tk) {
   const o = owner(tk) || tk.officer;
-  return `<div class="lrow" data-id="${tk.id}"><span class="pill st-${tk.status}" style="width:10px;height:10px;padding:0" title="${esc(stl(tk.status))}"></span>
+  return `<div class="lrow" data-id="${tk.id}"><span class="pill st-${vst(tk)}" style="width:10px;height:10px;padding:0" title="${esc(stl(vst(tk)))}"></span>
     <div class="tt"><b>${tk.newFor === S.me ? `<span class="newb">${isAr() ? 'جديد' : 'New'}</span>` : ''}${esc(ttl(tk))}</b><small><span>${tk.id}</span>·<span>${esc(stageName(tk))}</span>${tk.returned ? `<span class="loop">${ic('refresh', 's')}${tk.returned}</span>` : ''}${tk.comments.length ? `<span>${ic('msg', 's')} ${tk.comments.length}</span>` : ''}</small></div>
     <span class="c-type">${tchip(tk)}</span><span class="row" style="gap:6px">${av(o, 'sm')}<span class="tiny nowrap" style="overflow:hidden;text-overflow:ellipsis">${esc(nm(o))}</span></span>
     <span class="tiny nowrap">${fdate(tk.due)}</span><span>${slaChip(tk)}</span><span class="c-prio">${prio(tk.priority)}</span><span class="c-prog">${stepMini(tk)}</span></div>`;
 }
 function listView(L) {
-  const key = { status: x => x.status, type: x => x.type, owner: x => role() === 'officer' ? x.officer : (owner(x) || x.officer || 'none'), priority: x => x.priority, dept: x => x.dept }[S.group];
-  const order = { status: STATUS, priority: ['critical', 'high', 'medium', 'low'], type: Object.keys(TYPES) }[S.group];
+  const key = { status: x => vst(x), type: x => x.type, owner: x => role() === 'officer' ? x.officer : (owner(x) || x.officer || 'none'), priority: x => x.priority, dept: x => x.dept }[S.group];
+  const order = { status: VSTATUS, priority: ['critical', 'high', 'medium', 'low'], type: Object.keys(TYPES) }[S.group];
   const groups = {}; L.slice().sort((a, b) => urg(a) - urg(b)).forEach(x => (groups[key(x)] = groups[key(x)] || []).push(x));
   const ks = Object.keys(groups).sort((a, b) => order ? order.indexOf(a) - order.indexOf(b) : S.group === 'owner' ? (b === S.me) - (a === S.me) || nm(a).localeCompare(nm(b)) : a.localeCompare(b));
   const lab = k => S.group === 'status' ? pill(k) : S.group === 'type' ? `<b>${esc(tyl(k))}</b>` : S.group === 'owner' ? `${av(k === 'none' ? null : k, 'sm')}<b>${esc(k === 'none' ? (isAr() ? 'غير مسند' : 'Unassigned') : nm(k))}</b>${PEOPLE[k] ? `<span class="tiny muted">${esc(ptitle(k))}</span>` : ''}` : S.group === 'priority' ? prio(k) : `<span class="tchip dept-${k}">${k}</span>`;
@@ -212,7 +210,7 @@ function kcard(tk) {
     <div class="meta">${slaChip(tk)}${prio(tk.priority)}</div>${tk.hold ? `<div class="tiny" style="color:var(--warn700)">${ic('pause', 's')} ${esc(tk.hold)}</div>` : ''}
     <div class="row between"><span class="row" style="gap:6px">${av(o, 'sm')}<span class="tiny muted">${esc(stageName(tk))}</span></span><span class="tiny muted row" style="gap:8px">${tk.returned ? `<span class="loop">${ic('refresh', 's')}${tk.returned}</span>` : ''}<span>${ic('file', 's')} ${tk.docs.length}</span><span>${ic('msg', 's')} ${tk.comments.length}</span></span></div></div>`;
 }
-function boardView(L) { return `<div class="board">${STATUS.map(s => { const C = L.filter(x => x.status === s).sort((a, b) => urg(a) - urg(b)); return `<div class="bcol st-col-${s}" data-col="${s}"><div class="bcol-h"><span class="bdot"></span><b>${esc(stl(s))}</b><span class="n">${C.length}</span></div><div class="bcol-b">${C.map(kcard).join('')}<div class="bdrop">${C.length ? (isAr() ? 'أفلت هنا للنقل' : 'Drop here to move') : `${ic('inbox')}<span>${isAr() ? 'لا مهام في هذه الحالة' : 'No tasks in this status'}</span>`}</div></div></div>`; }).join('')}</div>`; }
+function boardView(L) { return `<div class="board">${VSTATUS.filter(s => s !== 'dirsignoff' || L.some(x => vst(x) === s)).map(s => { const C = L.filter(x => vst(x) === s).sort((a, b) => urg(a) - urg(b)); return `<div class="bcol st-col-${s}" data-col="${s}"><div class="bcol-h"><span class="bdot"></span><b>${esc(stl(s))}</b><span class="n">${C.length}</span></div><div class="bcol-b">${C.map(kcard).join('')}<div class="bdrop">${C.length ? (isAr() ? 'أفلت هنا للنقل' : 'Drop here to move') : `${ic('inbox')}<span>${isAr() ? 'لا مهام في هذه الحالة' : 'No tasks in this status'}</span>`}</div></div></div>`; }).join('')}</div>`; }
 function boardDnD() {
   let dragId = null;
   $$('.kcard').forEach(c => { c.addEventListener('dragstart', e => { dragId = c.dataset.id; c.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; }); c.addEventListener('dragend', () => c.classList.remove('drag')); });
@@ -223,7 +221,8 @@ function boardDnD() {
   });
 }
 function dropTo(tk, to) {
-  if (tk.status === to) return;
+  if (vst(tk) === to) return;
+  to = { allocate: 'assigned', notstarted: 'inprogress', tlreview: 'review', dmapproval: 'approved', dirsignoff: 'approved' }[to] || to;
   if (!canAct(tk)) { toast(isAr() ? 'النقل يتبع سير العمل — هذه المهمة لدى ' + nm(owner(tk)) : 'Moves follow the workflow — this task is with ' + nm(owner(tk)), 'lock'); return; }
   const f = tk.status, s = tk.stage;
   if (s === 1 && to === 'assigned') return assignModal(tk, 'tl');
@@ -238,9 +237,9 @@ function dropTo(tk, to) {
 }
 function tableView(L) {
   const cols = [['id', 'ID'], ['title', isAr() ? 'المهمة' : 'Task'], ['type', t('Type')], ['dept', t('Department')], ['sector', isAr() ? 'القطاع' : 'Sector'], ['requester', t('Requester')], ['stage', t('Stage')], ['status', t('Status')], ['owner', isAr() ? 'المسؤول' : 'Owner'], ['prio', t('Priority')], ['received', t('Received')], ['due', t('Due')], ['sla', t('SLA')], ['loan', isAr() ? 'التمويل' : 'Financing'], ['ver', isAr() ? 'الإصدار' : 'Version'], ['docs', isAr() ? 'مستندات' : 'Docs']];
-  const val = { id: x => x.id, title: x => ttl(x), type: x => tyl(x.type), dept: x => x.dept, sector: x => CLIENTS[x.client].sector, requester: x => nm(x.requester), stage: x => x.stage, status: x => STATUS.indexOf(x.status), owner: x => nm(owner(x)), prio: x => ['critical', 'high', 'medium', 'low'].indexOf(x.priority), received: x => x.received, due: x => x.due, sla: x => urg(x), loan: x => CLIENTS[x.client].loan, ver: x => x.version || '', docs: x => x.docs.length };
+  const val = { id: x => x.id, title: x => ttl(x), type: x => tyl(x.type), dept: x => x.dept, sector: x => CLIENTS[x.client].sector, requester: x => nm(x.requester), stage: x => x.stage, status: x => VSTATUS.indexOf(vst(x)), owner: x => nm(owner(x)), prio: x => ['critical', 'high', 'medium', 'low'].indexOf(x.priority), received: x => x.received, due: x => x.due, sla: x => urg(x), loan: x => CLIENTS[x.client].loan, ver: x => x.version || '', docs: x => x.docs.length };
   const k = S.sort.k, R = L.slice().sort((a, b) => { const A = val[k](a), B = val[k](b); return (A > B ? 1 : A < B ? -1 : 0) * S.sort.d; });
-  return `<div class="tbl-wrap"><table class="t"><thead><tr>${cols.map(c => `<th data-sortk="${c[0]}">${esc(c[1])} ${S.sort.k === c[0] ? (S.sort.d > 0 ? '↑' : '↓') : ''}</th>`).join('')}</tr></thead><tbody>${R.map(x => `<tr class="r" data-id="${x.id}"><td class="b">${x.id}</td><td style="max-width:320px;overflow:hidden;text-overflow:ellipsis">${esc(ttl(x))}</td><td>${tchip(x)}</td><td>${x.dept}</td><td>${esc(CLIENTS[x.client].sector)}</td><td>${esc(nm(x.requester))}</td><td>${esc(stageName(x))}</td><td>${pill(x.status)}</td><td><span class="row">${av(owner(x), 'sm')}${esc(nm(owner(x)))}</span></td><td>${prio(x.priority)}</td><td>${fdate(x.received)}</td><td>${fdate(x.due)}</td><td>${slaChip(x)}</td><td class="num">${esc(sar(CLIENTS[x.client].loan))}</td><td>${esc(x.version || '—')}</td><td class="num">${x.docs.length}</td></tr>`).join('')}</tbody></table></div>`;
+  return `<div class="tbl-wrap"><table class="t"><thead><tr>${cols.map(c => `<th data-sortk="${c[0]}">${esc(c[1])} ${S.sort.k === c[0] ? (S.sort.d > 0 ? '↑' : '↓') : ''}</th>`).join('')}</tr></thead><tbody>${R.map(x => `<tr class="r" data-id="${x.id}"><td class="b">${x.id}</td><td style="max-width:320px;overflow:hidden;text-overflow:ellipsis">${esc(ttl(x))}</td><td>${tchip(x)}</td><td>${x.dept}</td><td>${esc(CLIENTS[x.client].sector)}</td><td>${esc(nm(x.requester))}</td><td>${esc(stageName(x))}</td><td>${pill(x)}</td><td><span class="row">${av(owner(x), 'sm')}${esc(nm(owner(x)))}</span></td><td>${prio(x.priority)}</td><td>${fdate(x.received)}</td><td>${fdate(x.due)}</td><td>${slaChip(x)}</td><td class="num">${esc(sar(CLIENTS[x.client].loan))}</td><td>${esc(x.version || '—')}</td><td class="num">${x.docs.length}</td></tr>`).join('')}</tbody></table></div>`;
 }
 function ganttView(L) {
   const start = new Date(); start.setHours(0, 0, 0, 0); start.setDate(start.getDate() - 21); const N = 42, CW = 34;
@@ -252,7 +251,7 @@ function ganttView(L) {
     <div class="g-name g-head" style="font-weight:600;color:var(--n600);z-index:4;cursor:default">${isAr() ? 'المهمة' : 'Task'}</div>
     <div class="g-head" style="display:grid;grid-template-columns:repeat(${N},${CW}px)">${days.map(d => `<div class="g-day ${[5, 6].includes(d.getDay()) ? 'we' : ''}">${new Intl.DateTimeFormat(loc(), { weekday: 'narrow' }).format(d)}<b>${d.getDate()}</b></div>`).join('')}</div>
     ${R.map(x => { const a = Math.max(0, off(x.received)), end = x.status === 'approved' && x.stepDates[7] ? off(x.stepDates[7]) : Math.max(off(x.due), (Date.now() - start) / DAY); const b = Math.min(N, end); const dueX = off(x.due) * CW;
-      return `<div class="g-name" data-id="${x.id}">${tchip(x)}<span style="overflow:hidden;text-overflow:ellipsis">${esc(cn(x))}</span></div><div class="g-cell" style="background-image:repeating-linear-gradient(90deg,transparent 0 ${CW - 1}px,var(--n100) ${CW - 1}px ${CW}px)">${b > 0 && a < N ? `<div class="g-bar" data-id="${x.id}" style="inset-inline-start:${a * CW + 2}px;width:${Math.max(CW, (b - a) * CW - 4)}px;background:${col[x.status]}" title="${esc(ttl(x))}">${x.id} · ${esc(stl(x.status))}</div>` : ''}${dueX > 0 && dueX < N * CW && x.status !== 'approved' ? `<span class="g-due" style="inset-inline-start:${dueX - 6}px" title="SLA due ${fdate(x.due)}"></span>` : ''}</div>`; }).join('')}
+      return `<div class="g-name" data-id="${x.id}">${tchip(x)}<span style="overflow:hidden;text-overflow:ellipsis">${esc(cn(x))}</span></div><div class="g-cell" style="background-image:repeating-linear-gradient(90deg,transparent 0 ${CW - 1}px,var(--n100) ${CW - 1}px ${CW}px)">${b > 0 && a < N ? `<div class="g-bar" data-id="${x.id}" style="inset-inline-start:${a * CW + 2}px;width:${Math.max(CW, (b - a) * CW - 4)}px;background:${col[x.status]}" title="${esc(ttl(x))}">${x.id} · ${esc(stl(vst(x)))}</div>` : ''}${dueX > 0 && dueX < N * CW && x.status !== 'approved' ? `<span class="g-due" style="inset-inline-start:${dueX - 6}px" title="SLA due ${fdate(x.due)}"></span>` : ''}</div>`; }).join('')}
     <div class="g-today" style="inset-inline-start:${300 + todayX + CW / 2}px"></div></div></div><p class="note">${isAr() ? 'الأشرطة من تاريخ الاستلام حتى الاستحقاق (أو الإنجاز). المعيّن الأحمر = موعد مستوى الخدمة. الخط الأحمر = اليوم.' : 'Bars run from received to SLA due date (or completion). Red diamond = SLA deadline · red line = today.'}</p>`;
 }
 function calView(L) {

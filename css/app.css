@@ -1224,3 +1224,15 @@ select.cb-native{position:absolute!important;opacity:0;pointer-events:none;width
 .wpage .sb-c.man{padding:6px 10px 10px;border-inline-start:3px solid #E4E4E4;min-height:40px}
 .wpage .sb-c.man p[data-ph]:has(>br:only-child)::before{content:attr(data-ph);color:#A0A0A0;pointer-events:none}
 .wpage p.ai-cont{background:#F6F3FF;border-radius:3px}
+/* Arabic UI: report documents keep their own (English) direction */
+[dir=rtl] .rsec-b,[dir=rtl] .rv-doc,[dir=rtl] .md-b{direction:ltr;text-align:left}
+[dir=rtl] .rsec-b .rinfo,[dir=rtl] .rsec-b .rcond{direction:ltr}
+[dir=rtl] .msg.a .mtxt,[dir=rtl] .cp-sum .tiny{unicode-bidi:plaintext}
+[dir=rtl] .as-bar{inset-inline-start:0}
+[dir=rtl] .sec-bar{direction:rtl}
+[dir=rtl] .w-nav button{direction:ltr;text-align:right}
+/* pending-action statuses */
+.st-new{background:#EEF0F3;color:#4A5463}.st-allocate{background:var(--b50);color:var(--b700)}.st-notstarted{background:#E6F4F4;color:#0E6B6B}
+.st-tlreview{background:var(--pur50);color:var(--pur700)}.st-dmapproval{background:#EDE9FB;color:#4B33A8}.st-dirsignoff{background:#FBEFF5;color:#8E2A5E}
+.st-col-new .bdot{background:#7A8594}.st-col-allocate .bdot{background:var(--b500)}.st-col-notstarted .bdot{background:#0E7A7A}.st-col-tlreview .bdot{background:#7C5CE0}.st-col-dmapproval .bdot{background:#4B33A8}.st-col-dirsignoff .bdot{background:#B0457A}
+.lrow>.pill.st-new,.lrow>.pill.st-allocate,.lrow>.pill.st-notstarted,.lrow>.pill.st-tlreview,.lrow>.pill.st-dmapproval,.lrow>.pill.st-dirsignoff{background:currentColor!important}

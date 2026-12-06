@@ -80,16 +80,23 @@ function slaOf(tk) {
   }
   if (tk.status === 'onhold') return { c: 'pause', l: t('paused'), d: 0, ico: 'pause' };
   const d = Math.ceil((due - now) / DAY);
-  if (d < 0) return { c: 'late', l: Math.abs(d) + (isAr() ? ' يوم تأخير' : 'd overdue'), d };
+  if (d < 0) return { c: 'late', l: isAr() ? 'متأخرة ' + arDays(Math.abs(d), 1) : Math.abs(d) + 'd overdue', d };
   if (d === 0) return { c: 'risk', l: isAr() ? 'تستحق اليوم' : 'Due today', d };
-  if (d <= 2) return { c: 'risk', l: d + (isAr() ? ' يوم متبقٍ' : 'd left'), d };
-  return { c: 'ok', l: d + (isAr() ? ' يوم متبقٍ' : 'd left'), d };
+  if (d <= 2) return { c: 'risk', l: isAr() ? 'تبقّى ' + arDays(d) : d + 'd left', d };
+  return { c: 'ok', l: isAr() ? 'تبقّى ' + arDays(d) : d + 'd left', d };
 }
+const normQ = s => String(s || '').toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+const arDays = (n, acc) => n === 1 ? (acc ? 'يوماً واحداً' : 'يوم واحد') : n === 2 ? (acc ? 'يومين' : 'يومان') : n <= 10 ? n + ' أيام' : n + ' يوماً';
 const slaChip = tk => { const s = slaOf(tk); return `<span class="sla ${s.c}">${ic(s.ico || 'clock', 's')}${esc(s.l)}</span>`; };
 const STATUS = ['received', 'assigned', 'inprogress', 'draft', 'onhold', 'review', 'returned', 'approved'];
 const STL = { received: 'Received', assigned: 'Assigned', inprogress: 'In progress', draft: 'Draft', onhold: 'On hold', review: 'In review', returned: 'Changes requested', approved: 'Approved' };
 const stl = s => isAr() ? I18N.ar[s] : STL[s];
-const pill = s => `<span class="pill st-${s}"><span class="d"></span>${esc(stl(s))}</span>`;
+// what is pending on the task — never "assigned", which reads differently for each role
+const vst = tk => tk.status === 'received' || tk.stage === 1 ? 'new' : tk.status === 'assigned' ? (tk.stage === 2 ? 'allocate' : 'notstarted') : tk.status === 'review' ? (tk.stage === 4 ? 'tlreview' : tk.stage === 5 ? 'dmapproval' : 'dirsignoff') : tk.status;
+const VSTATUS = ['new', 'allocate', 'notstarted', 'inprogress', 'draft', 'onhold', 'returned', 'tlreview', 'dmapproval', 'dirsignoff', 'approved'];
+Object.assign(STL, { new: 'New', allocate: 'To allocate', notstarted: 'Not started', tlreview: 'TL review', dmapproval: 'DM approval', dirsignoff: 'Director sign-off' });
+Object.assign(I18N.ar, { new: 'جديدة', allocate: 'بانتظار الإسناد', notstarted: 'لم تبدأ', tlreview: 'مراجعة قائد الفريق', dmapproval: 'اعتماد مدير القسم', dirsignoff: 'اعتماد المديرة', returned: 'مطلوب تعديلات' });
+const pill = s => { const k = typeof s === 'object' ? vst(s) : s; return `<span class="pill st-${k}"><span class="d"></span>${esc(stl(k))}</span>`; };
 const PRL = { critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low' };
 const prio = p => `<span class="prio p-${p}">${ic('flag')}${esc(isAr() ? I18N.ar[p] : PRL[p])}</span>`;
 const tchip = tk => `<span class="tchip dept-${tk.dept}">${esc(TYPES[tk.type].short)}</span>`;
@@ -104,10 +111,10 @@ function visible() {
   return L;
 }
 function filtered() {
-  const q = S.q.trim().toLowerCase();
+  const q = normQ(S.q.trim());
   return visible().filter(x => (S.f.dept === 'all' || x.dept === S.f.dept) && (S.f.type === 'all' || x.type === S.f.type) && (S.f.prio === 'all' || x.priority === S.f.prio) && spaceMatch(x)
     && (S.f.sla === 'all' || (S.f.sla === 'risk' ? ['risk', 'late'].includes(slaOf(x).c) : slaOf(x).c === S.f.sla))
-    && (!q || [x.id, ttl(x), CLIENTS[x.client].en, CLIENTS[x.client].ar, CLIENTS[x.client].sector, nm(x.officer)].join(' ').toLowerCase().includes(q)));
+    && (!q || normQ([x.id, ttl(x), CLIENTS[x.client].en, CLIENTS[x.client].ar, CLIENTS[x.client].sector, CLIENTS[x.client].city, PEOPLE[x.officer] ? PEOPLE[x.officer].name + ' ' + PEOPLE[x.officer].ar : '', TYPES[x.type].en, TYPES[x.type].ar, TYPES[x.type].short, typeof arTx === 'function' ? (arTx(CLIENTS[x.client].sector) || '') + ' ' + (arTx(CLIENTS[x.client].city) || '') : ''].join(' ')).includes(q)));
 }
 
 /* ---------- workflow engine ---------- */
@@ -169,6 +176,7 @@ async function askAI(tk, prompt, onText, kind) {
 function canned(tk, kind, prompt) {
   if (!tk) {
     const L = visible(), risk = L.filter(x => ['risk', 'late'].includes(slaOf(x).c)).sort((a, b) => urg(a) - urg(b));
+    if (isAr()) return `خطة اليوم\n\n1. ${risk[0] ? risk[0].id + ' — ' + ttl(risk[0]) + ' (' + slaOf(risk[0]).l + '). ابدأ بها.' : 'لا مخاطر على مستوى الخدمة اليوم.'}\n2. ${risk[1] ? risk[1].id + ' — ' + slaOf(risk[1]).l + '. خصص لها ساعتين بعد الأولى.' : 'لا توجد مراجعات معلقة.'}\n3. ${L.filter(x => x.status === 'returned').map(x => x.id + ' أعيدت — عالج التعليقات قبل العمل الجديد.').join(' ') || 'لا توجد مهام معادة إليك.'}\n\nراعيت الوقت المتبقي ومستوى الأولوية والإعادات والاعتماديات عبر ${L.length} مهمة.`;
     return `Plan for today\n\n1. ${risk[0] ? risk[0].id + ' — ' + ttl(risk[0]) + ' (' + slaOf(risk[0]).l + '). Start here.' : 'No SLA risks today.'}\n2. ${risk[1] ? risk[1].id + ' — ' + slaOf(risk[1]).l + '. Block 2 hours after the first.' : 'Clear review queue.'}\n3. ${L.filter(x => x.status === 'returned').map(x => x.id + ' was returned — address the comments before new work.').join(' ') || 'Nothing returned to you.'}\n\nI considered SLA time left, priority, returns and dependencies across ${L.length} tasks.`;
   }
   const c = CLIENTS[tk.client], pr = PRODUCTS[c.sector] || ['Industrial products', '—'];
@@ -180,7 +188,7 @@ function canned(tk, kind, prompt) {
     improve: `Quality suggestions\n\n1. Section C: the capex table totals SAR ${Math.round(c.loan * 1.45)}M but the summary says SAR ${Math.round(c.loan * 1.4)}M — align the figures.\n2. Section B.2: add the technology licensor and guarantee terms.\n3. Replace "approximately" with sourced figures in 4 places.\n4. Recommendations should map one-to-one to the identified risks.\n5. Add the Arabic summary paragraph required for the MC pack.`,
     validate: `Submission completeness\n\n✓ Feasibility study (v3)\n✓ Capex quotations (v2)\n✓ Land lease — MODON\n⚠ Machinery quotations older than 90 days (2 items)\n⚠ Civil Defence pre-approval not uploaded\n✗ Environmental permit (NCEC) missing\n\nRecommendation: request the 2 missing items from the RM before submission; I can draft the request.`,
     compare: `Compared with previous submissions\n\n• Capex: +SAR 12.4M vs. v1 (machinery list revised: 2 additional grinding mills)\n• Capacity: unchanged (${pr[1]})\n• Manpower: 312 → 298 FTE\n• Implementation: COD moved by 4 months\n\nSections to update: C (capital cost), D (operating cost), F (recommendations).`,
-    summary: `${TYPES[tk.type].en} for ${c.en} — ${c.sector}, ${c.city}.\n\nWhere it stands: ${STEPS[tk.stage].en} with ${nm(owner(tk))}; ${slaOf(tk).l}.\nKey facts: SAR ${c.loan}M financing (${c.la}); ${pr[0]}, ${pr[1]}.\n${tk.status === 'returned' ? 'Returned: ' + (tk.comments.filter(x => x.kind === 'return').slice(-1)[0] || {}).text + '\n' : ''}Next best action: ${nextAction(tk)}`,
+    summary: isAr() ? `${TYPES[tk.type].ar} لـ${c.ar} — ${arTx(c.sector) || c.sector}، ${arTx(c.city) || c.city}.\n\nالوضع الحالي: ${STEPS[tk.stage].ar} لدى ${nm(owner(tk))}؛ ${slaOf(tk).l}.\nأهم الحقائق: تمويل ${c.loan} مليون ريال (${c.la})؛ ${arTx(pr[0]) || pr[0]}، ${arTx(pr[1]) || pr[1]}.\n${tk.status === 'returned' ? 'أعيدت: ' + (tk.comments.filter(x => x.kind === 'return').slice(-1)[0] || {}).text + '\n' : ''}الإجراء التالي: ${nextAction(tk)}` : `${TYPES[tk.type].en} for ${c.en} — ${c.sector}, ${c.city}.\n\nWhere it stands: ${STEPS[tk.stage].en} with ${nm(owner(tk))}; ${slaOf(tk).l}.\nKey facts: SAR ${c.loan}M financing (${c.la}); ${pr[0]}, ${pr[1]}.\n${tk.status === 'returned' ? 'Returned: ' + (tk.comments.filter(x => x.kind === 'return').slice(-1)[0] || {}).text + '\n' : ''}Next best action: ${nextAction(tk)}`,
     draft: `The ${pr[0].toLowerCase()} line will use proven technology with a ${pr[1]} nameplate capacity. Key equipment is sourced from established European suppliers under fixed-price quotations valid for 120 days. The sponsor's implementation plan allows 26 months to commercial operation, which is in line with comparable SIDF-financed projects in ${c.sector.toLowerCase()}. We recommend linking disbursements to EPC milestones and confirming utility connections with MODON before the second tranche.`,
     rewrite: `${prompt ? prompt.replace(/^Rewrite[^:]*:\s*/i, '') : ''}`.trim() || 'Rewritten text.',
     translate: 'يهدف المشروع إلى إنشاء مصنع حديث بطاقة إنتاجية معتمدة، وقد تمت مراجعة التكاليف الرأسمالية والتشغيلية ومطابقتها مع عروض الأسعار المقدمة من الموردين.',
@@ -188,9 +196,30 @@ function canned(tk, kind, prompt) {
     pdf: `PDF generated from ${tk.version || 'v0.1'} with the selected sources listed in the appendix.`,
     chat: `Here is what I found for "${(prompt || '').slice(0, 80)}":\n\n• ${tk.id} is at "${STEPS[tk.stage].en}" (${slaOf(tk).l}).\n• ${tk.checklist.filter(x => !x.done).length} checklist items open: ${tk.checklist.filter(x => !x.done).map(x => x.t).slice(0, 3).join('; ') || 'none'}.\n• Suggested next step: ${nextAction(tk)}\n\nAsk me to draft a section, validate completeness or compare with past studies.`,
   };
+  if (isAr()) {
+    const A = {
+      tpl: `أُنشئ من قالب ${TYPES[tk.type].ar} المعتمد في SIDF (إصدار 2026).\n\n• تم تجهيز ${(TPL[TYPES[tk.type].tpl] || TPL.generic).filter(x => x[0] === 'h1').length} أقسام\n• تعبئة 9 حقول مسبقاً من تمكين+ (العميل، رقم الطلب، المدينة، التمويل، رمز HS، الطاقة…)\n• أقسام معلّمة بـ«صياغة بالذكاء الاصطناعي»\n\nافتح Word لبدء الكتابة.`,
+      past: (() => { const L2 = LIB.filter(x => x.sector === c.sector).concat(LIB.filter(x => x.sector !== c.sector)).slice(0, 3); return `تقارير معتمدة مشابهة:\n\n${L2.map((x, i) => (i + 1) + '. ' + x.type + ' — ' + (arTx(x.title) || x.title) + ' (' + x.year + ') · تطابق ' + x.rel + '%').join('\n')}\n\nيمكن إعادة استخدام: هيكل التكاليف الرأسمالية، معايير المرافق، وشروط القرض المعتادة. انتبه للفروقات: الطاقة (${arTx(pr[1]) || pr[1]}) والموقع (${arTx(c.city) || c.city}).`; })(),
+      improve: `اقتراحات لتحسين الجودة\n\n1. القسم C: جدول التكاليف يبلغ ${Math.round(c.loan * 1.45)} مليون ريال بينما الملخص يذكر ${Math.round(c.loan * 1.4)} مليون — وحّد الأرقام.\n2. القسم B.2: أضف مرخّص التقنية وشروط الضمان.\n3. استبدل «تقريباً» بأرقام موثقة المصدر في 4 مواضع.\n4. اربط كل توصية بالمخاطر المحددة.\n5. أضف فقرة الملخص العربية المطلوبة لملف اللجنة.`,
+      validate: `اكتمال المرفقات\n\n✓ دراسة الجدوى (الإصدار 3)\n✓ عروض أسعار التكاليف الرأسمالية (الإصدار 2)\n✓ عقد إيجار الأرض — مدن\n⚠ عروض أسعار آلات أقدم من 90 يوماً (بندان)\n⚠ الموافقة المبدئية للدفاع المدني غير مرفوعة\n✗ التصريح البيئي مفقود\n\nالتوصية: اطلب البندين الناقصين من مدير العلاقة قبل الإرسال؛ يمكنني صياغة الطلب.`,
+      compare: `مقارنة مع التقديمات السابقة\n\n• التكاليف الرأسمالية: +12.4 مليون ريال مقارنة بالإصدار 1 (أُضيفت مطحنتان)\n• الطاقة: دون تغيير (${arTx(pr[1]) || pr[1]})\n• القوى العاملة: من 312 إلى 298 موظفاً\n• التنفيذ: تأخر التشغيل التجاري 4 أشهر\n\nالأقسام الواجب تحديثها: C (التكاليف الرأسمالية)، D (تكاليف التشغيل)، F (التوصيات).`,
+      chat: `نتائج «${(prompt || '').slice(0, 80)}»:\n\n• المهمة ${tk.id} في مرحلة «${STEPS[tk.stage].ar}» (${slaOf(tk).l}).\n• بنود قائمة التحقق المفتوحة: ${tk.checklist.filter(x => !x.done).length}: ${tk.checklist.filter(x => !x.done).map(x => arTx(x.t) || x.t).slice(0, 3).join('؛ ') || 'لا شيء'}.\n• الخطوة المقترحة: ${nextAction(tk)}\n\nاطلب مني صياغة قسم، أو التحقق من الاكتمال، أو المقارنة مع دراسات سابقة.`,
+      pdf: `تم إنشاء ملف PDF من الإصدار ${tk.version || 'v0.1'} مع المصادر المحددة في الملحق.`,
+    };
+    if (A[k]) return A[k];
+  }
   return M[k] || M.chat;
 }
 function nextAction(tk) {
+  if (isAr()) {
+    if (tk.status === 'returned') return 'عالج تعليقات المراجع في Word ثم أعد الإرسال.';
+    if (tk.status === 'onhold') return 'تابع مع مدير العلاقة للحصول على المدخلات الناقصة؛ مستوى الخدمة موقوف حالياً.';
+    if (tk.stage === 1) return 'أسند المهمة إلى قائد فريق (يُقترح الأقل عبئاً).';
+    if (tk.stage === 2) return 'أسند المهمة إلى أخصائي بمهارات مطابقة.';
+    if (tk.stage === 3) { const o = tk.checklist.find(x => !x.done); return o ? 'أكمل «' + (arTx(o.t) || o.t) + '» في Word.' : 'شغّل «التحقق من الاكتمال» ثم أرسل للمراجعة.'; }
+    if (tk.stage >= 4 && tk.stage <= 6) return 'راجع التقرير في Word ثم اعتمده أو اطلب تعديلات.';
+    return 'لا إجراء مطلوب — السجل نهائي.';
+  }
   if (tk.status === 'returned') return 'address the reviewer comments in Word, then resubmit.';
   if (tk.status === 'onhold') return 'chase the RM for the missing input; the SLA is paused meanwhile.';
   if (tk.stage === 1) return 'assign a Team Lead (lightest load suggested).';

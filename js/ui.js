@@ -34,7 +34,7 @@ document.addEventListener('click', e => { if (e.target.closest('[data-close]')) 
 
 /* ---------- shell ---------- */
 function shell() {
-  const r = route(), m = me(), myN = TASKS.filter(x => owner(x) === S.me).length, un = S.notifs.filter(x => x.un).length + (S._seen ? 0 : 3);
+  const r = route(), m = me(), myN = TASKS.filter(x => owner(x) === S.me).length, un = S.notifs.filter(x => x.un && (!x.to || x.to === S.me)).length + (S._seen || S.me !== 'u-noura' ? 0 : 3);
   document.documentElement.dir = isAr() ? 'rtl' : 'ltr'; document.documentElement.lang = S.lang;
   const nav = [['home', 'home', 'Home'], ['tasks', 'tasks', 'Task Center', myN], ['library', 'lib', 'Library'], ['reports', 'chart', 'Reports']];
   if (role() !== 'officer') nav.push(['team', 'users', 'Team & workload']);
@@ -124,13 +124,13 @@ function notifPop(b) {
     { at: new Date(Date.now() - 36e5 * 5).toISOString(), text: 'SLA warning: PSD-IR-2609 is overdue — escalation tier 1 reached', task: 'PSD-IR-2609' },
     { at: new Date(Date.now() - 36e5 * 26).toISOString(), text: 'MSD-FMR-2603 approved — dependency for PSD-FTR-2611 cleared', task: 'PSD-FTR-2611' },
   ];
-  const L = [...S.notifs, ...base];
+  const L = [...S.notifs.filter(x => !x.to || x.to === S.me), ...(S.me === 'u-noura' ? base : [])];
   pop(b, `<div class="card-h"><h3>${esc(t('Notifications'))}</h3><button class="btn ghost sm" data-close>${isAr() ? 'تعليم الكل كمقروء' : 'Mark all read'}</button></div>${L.map(n => `<div class="notif ${n.un ? 'un' : ''}" data-id="${esc(n.task)}">${ic(n.text.includes('SLA') ? 'alert' : n.text.includes('approved') ? 'check' : 'bell')}<div><div>${esc(n.text)}</div><div class="tiny muted">${rel(n.at)}</div></div></div>`).join('')}`, 360);
-  S.notifs.forEach(n => n.un = false);
+  S.notifs.forEach(n => { if (!n.to || n.to === S.me) n.un = false; });
   $$('.pop .notif').forEach(n => n.addEventListener('click', () => { closePop(); go('task-' + n.dataset.id); }));
 }
 function profilePop(b) {
-  const p = pop(b, `<div class="menu" style="padding:6px 0"><div class="tiny muted" style="padding:6px 12px">${esc(t('Switch person'))}</div>${ACTING.map(id => `<button data-as="${id}" class="${id === S.me ? 'on' : ''}">${av(id, 'sm')}<span><div>${esc(nm(id))}</div><div class="tiny muted">${esc(ptitle(id))}</div></span></button>`).join('')}<div class="sep"></div><button data-deleg>${ic('userplus')}${isAr() ? 'تفويض الصلاحيات أثناء الغياب' : 'Delegate while I\'m away'}</button><button data-lang>${ic('globe')}${isAr() ? 'English' : 'العربية'}</button></div>`, 300);
+  const p = pop(b, `<div class="menu" style="padding:6px 0;max-height:70vh;overflow:auto"><div class="tiny muted" style="padding:6px 12px">${esc(t('Switch person'))}</div>${ACTING.map(id => `<button data-as="${id}" class="${id === S.me ? 'on' : ''}">${av(id, 'sm')}<span><div>${esc(nm(id))}</div><div class="tiny muted">${esc(ptitle(id))}</div></span></button>`).join('')}<div class="sep"></div><button data-deleg>${ic('userplus')}${isAr() ? 'تفويض الصلاحيات أثناء الغياب' : 'Delegate while I\'m away'}</button><button data-lang>${ic('globe')}${isAr() ? 'English' : 'العربية'}</button></div>`, 300);
   p.addEventListener('click', e => { const x = e.target.closest('[data-as]'); if (x) { S.me = x.dataset.as; LS.set('me', S.me); S.mine = LS.get('mine.' + S.me, role() === 'officer'); S.f = { dept: 'all', type: 'all', prio: 'all', sla: 'all' }; closePop(); toast((isAr() ? 'تعمل الآن باسم ' : 'Now working as ') + nm(S.me)); render(); } if (e.target.closest('[data-deleg]')) { closePop(); delegate(); } });
 }
 function filterPop(b, k) {
@@ -193,7 +193,7 @@ function stepMini(tk) { const n = tk.director ? 7 : 6, c = Math.min(tk.status ==
 function lrow(tk) {
   const o = owner(tk) || tk.officer;
   return `<div class="lrow" data-id="${tk.id}"><span class="pill st-${tk.status}" style="width:10px;height:10px;padding:0" title="${esc(stl(tk.status))}"></span>
-    <div class="tt"><b>${esc(ttl(tk))}</b><small><span>${tk.id}</span>·<span>${esc(stageName(tk))}</span>${tk.returned ? `<span class="loop">${ic('refresh', 's')}${tk.returned}</span>` : ''}${tk.comments.length ? `<span>${ic('msg', 's')} ${tk.comments.length}</span>` : ''}</small></div>
+    <div class="tt"><b>${tk.newFor === S.me ? `<span class="newb">${isAr() ? 'جديد' : 'New'}</span>` : ''}${esc(ttl(tk))}</b><small><span>${tk.id}</span>·<span>${esc(stageName(tk))}</span>${tk.returned ? `<span class="loop">${ic('refresh', 's')}${tk.returned}</span>` : ''}${tk.comments.length ? `<span>${ic('msg', 's')} ${tk.comments.length}</span>` : ''}</small></div>
     <span class="c-type">${tchip(tk)}</span><span class="row" style="gap:6px">${av(o, 'sm')}<span class="tiny nowrap" style="overflow:hidden;text-overflow:ellipsis">${esc(nm(o))}</span></span>
     <span class="tiny nowrap">${fdate(tk.due)}</span><span>${slaChip(tk)}</span><span class="c-prio">${prio(tk.priority)}</span><span class="c-prog">${stepMini(tk)}</span></div>`;
 }

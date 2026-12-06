@@ -17,7 +17,7 @@ const RV_PRODS = [
 ];
 const RV_PEERS = ['Saudi Cement Co.', 'Arabian Industrial Group', 'Gulf National Industries', 'Al-Watania Manufacturing', 'Eastern Province Industries', 'Najd Industrial Co.'];
 const RV_COUNTRIES = ['Germany', 'Italy', 'China', 'Japan', 'Switzerland', 'Saudi Arabia'];
-const RV_EN = { FTR: 'Full Technical Report', Civil: 'Civil Report', Product: 'Product Report', FMR: 'Full Marketing Report', Safety: 'Safety Report', IR: 'Investment Review', 'Econ.': 'Economic Study' };
+const RV_EN = { FTR: 'Full Technical Report', Civil: 'Civil Report', Product: 'Product Report', FMR: 'Full Marketing Report', Safety: 'Safety Report', IT: 'IT Report', IR: 'Investment Review', 'Econ.': 'Economic Study' };
 
 function rvRand(s) { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h = Math.imul(h ^ h >>> 15, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; }; }
 const rvN = (v, d = 0) => (v == null || v === '' ? '—' : Number(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }));
@@ -45,7 +45,7 @@ function rBars(labels, vals, o = {}) {
 
 /* ---------- model: one completed report built from a library record ---------- */
 function rvModel(x) {
-  const r = rvRand(x.id), c = CLIENTS[x.client], pd = PEOPLE[x.by] || {}, dept = pd.dept || (['FTR', 'Civil', 'Safety', 'IR'].includes(x.type) ? 'PSD' : 'MSD');
+  const r = rvRand(x.id), c = CLIENTS[x.client], pd = PEOPLE[x.by] || {}, dept = (['FTR', 'Civil', 'Safety', 'IR'].includes(x.type) ? 'PSD' : 'MSD');
   const prods = RV_PRODS[x.client] || RV_PRODS[0], ap = new Date(x.approved), dd = n => new Date(ap.getTime() - n * DAY).toISOString();
   return { x, r, c, dept, prods, tl: dept === 'PSD' ? 'u-khalid' : 'u-reem', dm: dept === 'PSD' ? 'u-ahmed' : 'u-huda',
     pid: 'SAU-' + (4000 + Math.floor(r() * 900)), loanId: String(4700 + Math.floor(r() * 280)), ver: x.ver.replace('v', ''),
@@ -154,13 +154,77 @@ function rvGeneric(m) {
   return (heads.length ? heads : ['Executive Summary', 'Scope', 'Findings', 'Recommendation']).map((h, i) => [('s' + i), h, h, rTxt(`${h} for ${x.title} (${c.en}, ${c.city}). Approved content as published in ${x.ver}.`) + (i === 1 ? rTbl(['Product', 'HS code', 'UOM'], prods.map(p => [esc(p[0]), p[1], p[2]])) : '')]);
 }
 
+/* ---------- PSD · Safety Report (Safety App — Iteration 6 final designs) ---------- */
+function rvSafety(m) {
+  const { r, c, x } = m, locs = [c.city.split(' ')[0], 'Dammam'];
+  const area = ['Manufacturing area', 'Warehouse', 'Store room', 'Production house'];
+  const ff = [['Water hose reel', 2400], ['Foam hose reel', 3100], ['Fire hydrants', 7800], ['Jet water monitor', 9200]];
+  const ext = [['6 kg dry powder extinguisher', 210], ['6 kg CO₂ cylinder', 260], ['15 kg CO₂ extinguisher', 640], ['50 kg foam wheel', 2100]];
+  const alarm = [['Smoke detector', 180], ['Heat detector', 160], ['Sounder', 240], ['Manual call point', 120]];
+  const ppe = [['Safety gloves', 25], ['Safety helmet', 60], ['Safety shoes', 220], ['Safety glasses', 35], ['Face shield', 90]];
+  const rows = (L, q0) => L.map((it, i) => { const q = q0 + Math.floor(r() * 12); return [area[i % area.length], it[0], q, rvN(it[1]), rvN(q * it[1])]; });
+  const sum = R => R.reduce((a, b) => a + +String(b[4]).replace(/,/g, ''), 0);
+  const tbl = (t, R) => rSub(t) + rTbl(['Area', 'Item name', ['Quantity', 'n'], ['Unit cost (SR)', 'n'], ['Total cost (SR)', 'n']], R.concat([rTot(['Total', '', '', '', rvN(sum(R))])]));
+  const loc = locs.map((l, k) => { const F = rows(ff, 2), E = rows(ext, 20), A = rows(alarm, 30), P = rows(ppe, 60); return { l, F, E, A, P, tot: sum(F) + sum(E) + sum(A) + sum(P) + (k ? 0 : 185000) }; });
+  const sys = [['Fire fighting systems', loc[0].tot * .46], ['Fire extinguishers', loc[0].tot * .14], ['Fire alarm and detection system', loc[0].tot * .22], ['Personal protection equipment', loc[0].tot * .08], ['Others 1 — fire pump & tank', 185000]].map(s => { const est = Math.round(s[1]), cl = Math.round(est * (1 + (r() - .35) * .3)); return [s[0], est, cl]; });
+  const tE = sys.reduce((a, b) => a + b[1], 0), tC = sys.reduce((a, b) => a + b[2], 0), hic = 2 + Math.floor(r() * 3);
+  return [
+    ['slc', 'Special Loan Condition', 'شروط القرض الخاصة', rCond('Selected conditions', ['Prior to the disbursement of the final 20% of the loan, the borrower to submit the Civil Defence final certificate for the fire protection systems.', 'Prior to commissioning, the borrower to install and test the fire pump and the minimum fire-water tank capacity stated in this report.']) + rSub('Condition justification') + rTxt('The fire protection systems are part of the financed scope; final Civil Defence approval confirms they were installed to the accepted design.')],
+    ['note', 'General Note', 'ملاحظة عامة', rTxt(`Safety assessment of ${x.title} based on the sponsor's submission, the civil report for this loan and the site visit. Figures are IS&LP-D estimates unless stated as client submission.`)],
+    ['summary', 'Project Summary', 'ملخص المشروع', `<div class="rinfo">${ic('info', 's')}Location, plot and built-up area are fetched from the Civil Report of this loan.</div>` + rKv([['Location', esc(c.city)], ['Product', esc(m.prods[0][0])], ['Nature of work', 'Expansion'], ['Plot area (m²)', rvN(20000 + Math.floor(r() * 40000))], ['Built-up area (m²)', rvN(9000 + Math.floor(r() * 15000))], ['Overall construction work completion', (20 + Math.floor(r() * 60)) + '%'], ['Site visit date', rvD(m.prepOn)], ['Satisfaction with safety system', (60 + Math.floor(r() * 35)) + '%'], ['Hazard Identification Code (HIC)', String(hic)]], 3)
+      + rSub('Project description') + rTxt(`${c.en} operates a ${m.prods[0][0].toLowerCase()} facility in ${c.city}. The expansion adds production and storage areas served by a common fire-water network.`)
+      + rSub('Contact details') + rTbl(['Name & position', 'Email', 'Contact number'], [['Eng. Abdulatif Samour, HSE Manager', 'hse@client.example', '+966 5• ••• ••20']])],
+    ['hazard', 'Hazard Identification', 'تحديد المخاطر', rTbl(['Material', 'Health', 'Flammability', 'Reactivity', 'Personal protection'], [['Natural gas', '[2] Hazardous', '[4] Below 73 °F', '[0] Stable', '[F] Glasses + gloves + synthetic apron + dust respirator'], ['Diesel fuel', '[1] Slightly hazardous', '[2] Below 200 °F', '[0] Stable', '[B] Glasses + gloves'], ['Hydraulic oil', '[1] Slightly hazardous', '[1] Above 200 °F', '[0] Stable', '[B] Glasses + gloves'], ['Caustic soda', '[3] Extreme danger', '[0] Will not burn', '[1] Unstable if heated', '[H] Splash goggles + gloves + apron + vapour respirator']])],
+    ['observations', 'Observations', 'الملاحظات', rTbl(['Risk category', 'Risk priority', 'Observation', 'Action required'], [['Fire protection system', rTag('R1: High', 'err'), 'Fire pump room not separated from the electrical room.', 'Provide 2-hour fire-rated separation before commissioning.'], ['Fire alarm and detection', rTag('R2: Moderate', 'warn'), 'Detector coverage missing in the raw-material store.', 'Extend the addressable system to the store within 3 months.'], ['Personal protective equipment', rTag('R3: Low', 'ok'), 'Eye-wash stations not signed.', 'Add photoluminescent signage.']])],
+    ['environment', 'Environmental Impact', 'الأثر البيئي', `<ul class="rlist"><li>The Environmental Certificate is required from the National Center for Environmental Compliance (NCEC) before operation.</li><li>Dust emissions are controlled by bag filters on all transfer points.</li><li>Process wastewater is treated on site and reused for cooling.</li></ul>`],
+    ['energy', 'Energy & Water Consumption', 'استهلاك الطاقة والمياه', rTbl(['Utility', 'UOM', ['Annual consumption', 'n'], 'Source'], [['Electricity', 'MWh', rvN(18000 + Math.floor(r() * 20000)), 'SEC grid'], ['Natural gas', 'MMBTU', rvN(90000 + Math.floor(r() * 50000)), 'Aramco'], ['Water', 'm³', rvN(40000 + Math.floor(r() * 60000)), 'MODON network']])],
+    ['systems', 'Required Systems', 'الأنظمة المطلوبة', loc.map((L, k) => `<div class="rloc"><div class="rloc-h">${ic('pin', 's')}<b>${esc(L.l)}</b><span class="muted tiny">${k ? 'Secondary location' : 'Primary location'}</span></div>` + (k ? '' : rSub('Firefighting pump') + rKv([['Fire pump capacity (GPM)', rvN(1500)], ['Min. fire-water tank capacity (m³)', rvN(450)], ['Quantity', '2 (duty + standby)'], ['Total cost (SR)', rvN(185000)]], 4)) + tbl('Firefighting system', L.F) + tbl('Fire extinguishers', L.E) + tbl('Fire alarm and detection system', L.A) + tbl('Personal protective equipment', L.P) + '</div>').join('')
+      + rSub('Hygiene') + `<ul class="rlist"><li>Walls and floors must be paved and tiled for easy washing.</li><li>All openings (doors and windows) must be totally sealed.</li></ul>` + rSub('Certificates and licences') + rTbl(['Certificate', 'Authority', 'Status'], [['Civil Defence pre-approval', 'Civil Defence', rTag('Received', 'ok')], ['Environmental permit to operate', 'NCEC', rTag('Pending', 'warn')]])],
+    ['estimate', 'IS&LP-D Estimate and Sponsor Submitted Cost', 'تقدير التكاليف', rTbl(['System name', ['IS&LP-D estimation (SR)', 'n'], ['Client submission (SR)', 'n'], ['Difference (SR)', 'n'], 'Consider client submission'], sys.map(s => [s[0], rvN(s[1]), rvN(s[2]), `<span class="${s[2] > s[1] ? 'neg' : 'pos'}">${rvN(s[2] - s[1])}</span>`, s[2] <= s[1] ? 'Yes' : 'No']).concat([rTot(['Total', rvN(tE), rvN(tC), rvN(tC - tE), ''])]))],
+    ['comparison', 'Project Comparison', 'مقارنة المشاريع', rTbl(['Project code', 'Project name', 'Location', 'Year', ['Plot area (m²)', 'n'], ['Built-up area (m²)', 'n'], ['HIC', 'n'], ['Total cost (SAR)', 'n'], ['Unit rate — built-up (SR/m²)', 'n']], [[m.pid + ' (subject)', esc(x.title), esc(c.city), x.year, rvN(30000), rvN(14000), hic, rvN(tE), rvN(Math.round(tE / 14000))], ...[0, 1, 2].map(i => { const k = .75 + r() * .5, bua = 9000 + Math.floor(r() * 9000); return ['SAU' + (4000 + Math.floor(r() * 900)), RV_PEERS[(x.client + i) % 6], CLIENTS[(x.client + 3 + i) % 10].city.split(' ')[0], String(m.year - i), rvN(20000 + Math.floor(r() * 30000)), rvN(bua), 1 + Math.floor(r() * 4), rvN(Math.round(tE * k)), rvN(Math.round(tE * k / bua))]; })])],
+    ['recommendations', 'Recommendations', 'التوصيات', loc.map((L, k) => rSub(`Recommendation table ${k + 1} (${L.l})`) + rTbl(['System', ['IS&LP-D accepted cost (SR)', 'n'], 'Submission considered'], [['Firefighting system', rvN(sum(L.F) + (k ? 0 : 185000)), 'IS&LP-D'], ['Fire extinguishers', rvN(sum(L.E)), 'Client'], ['Fire alarm and detection', rvN(sum(L.A)), 'IS&LP-D'], ['PPE', rvN(sum(L.P)), 'Client']].concat([rTot(['Total', rvN(L.tot), ''])]))).join('') + rKv([['Total safety cost (SAR)', '<b>' + rvN(loc[0].tot + loc[1].tot) + '</b>']], 4) + rCmt(x.by, 'Accept the IS&LP-D estimate; the client submission is considered where it is lower.')],
+  ];
+}
+
+/* ---------- MSD · IT Report (MSD IT Report — View mode) ---------- */
+function rvIT(m) {
+  const { r, x, c } = m;
+  const items = [['ERP licences (Finance, SCM, Manufacturing)', 'Agreement', 'Software', 'Users', 4200, 120], ['MES — production execution', 'Quotation', 'Software', 'Lines', 380000, 2], ['Servers & storage', 'Quotation', 'Hardware', 'Units', 64000, 6], ['Network cabling & switches', 'Estimate', 'Network', 'Lot', 210000, 1], ['Laptops & workstations', 'Invoice', 'Hardware', 'Units', 5200, 85], ['Implementation services', 'Contract', 'Service', 'Man-days', 2600, 420], ['Cybersecurity (SOC, firewall)', 'Quotation', 'Service', 'Years', 145000, 3]];
+  const R = items.map((it, i) => { const bq = Math.round(it[5] * (.8 + r() * .2)), bp = Math.round(it[4] * (.85 + r() * .12)); return [i + 1, it[0], it[1], it[2], it[3], rvN(it[4]), rvN(it[5]), rvN(it[4] * it[5]), rvN(bp), rvN(bq), rvN(bp * bq)]; });
+  const tc = items.reduce((a, b) => a + b[4] * b[5], 0), tb = R.reduce((a, b) => a + +String(b[10]).replace(/,/g, ''), 0);
+  return [
+    ['analysis', 'Analysis', 'التحليل', rSub('Summary') + rTxt(`${c.en} plans an integrated ERP and MES stack for its ${esc(c.city)} plant, with plant networking, servers and a managed security service. The scope is proportionate to a ${m.prods[0][0].toLowerCase()} plant of this size and supports Industry 4.0 eligibility.`) + rKv([['Client cost (SR)', rvN(tc)], ['BIU accepted cost (SR)', rvN(tb)], ['Accepted %', (tb / tc * 100).toFixed(1) + '%'], ['Items reviewed', String(items.length)]], 4)],
+    ['itcost', 'IT Cost', 'تكلفة تقنية المعلومات', rTbl([['S.No', 'n'], 'Item name', 'Order type', 'Category', 'Units of measure', ['Client unit price', 'n'], ['Client quantity', 'n'], ['Client cost', 'n'], ['BIU unit price', 'n'], ['BIU quantity', 'n'], ['BIU cost', 'n']], R.concat([rTot(['', 'Total', '', '', '', '', '', rvN(tc), '', '', rvN(tb)])]))],
+    ['comments', 'Comments', 'التعليقات', rTxt('The management team led by the CEO is qualified and experienced in running ERP-based operations. BIU reduced licence counts to named users in operations and finance, and priced implementation at the SIDF benchmark day rate.') + rCmt(x.by, 'Licence quantities aligned to the organisation chart; cybersecurity kept at 3 years.')],
+  ];
+}
+
+/* ---------- MSD · Full Marketing Report (consolidates Product, IT and Economic Impact) ---------- */
+function rvFMR(m) {
+  const { r, c, x, prods } = m, Y = m.year, yrs = [Y - 2, Y - 1, Y, Y + 1, Y + 2, Y + 3];
+  const dem = yrs.map((_, i) => Math.round((120000 + r() * 80000) * Math.pow(1.06, i))), sup = dem.map(v => Math.round(v * (.62 + r() * .1)));
+  const prod = rvProduct(m), pick = id => (prod.find(s => s[0] === id) || [0, 0, 0, ''])[3], it = rvIT(m);
+  return [
+    ['summary', 'Executive Summary', 'الملخص التنفيذي', rTxt(`Saudi demand for ${prods[0][0].toLowerCase()} is forecast to grow about 6% a year to ${rvN(dem[5])} t by ${yrs[5]}, while local supply covers ${Math.round(sup[2] / dem[2] * 100)}% today. The project's planned volume can be absorbed from year 2 at 78% utilisation. MSD supports the project from a market perspective, subject to the conditions in section 8.`) + rKv([['Market view', rTag('Supported', 'ok')], ['Demand CAGR', '6.0%'], ['Import share', Math.round((1 - sup[2] / dem[2]) * 100) + '%'], ['Planned capacity', esc((PRODUCTS[c.sector] || ['', '—'])[1])]], 4)],
+    ['market', 'Market Overview', 'نظرة عامة على السوق', rTbl(['Year', ['Demand (t)', 'n'], ['Local supply (t)', 'n'], ['Imports (t)', 'n'], ['Gap (%)', 'n']], yrs.map((y, i) => [String(y) + (i < 3 ? ' H' : ' F'), rvN(dem[i]), rvN(sup[i]), rvN(dem[i] - sup[i]), Math.round((1 - sup[i] / dem[i]) * 100) + '%'])) + rBars(yrs.map(String), dem, { split: 3, label: 'Demand' })],
+    ['supply', 'Market Supply', 'العرض في السوق', pick('supply')],
+    ['demand', 'Market Demand', 'الطلب في السوق', pick('demand')],
+    ['prices', 'Prices', 'الأسعار', pick('prices')],
+    ['product', 'Product Report Summary', 'ملخص تقرير المنتج', `<div class="rinfo">${ic('link', 's')}Linked: Product Report — ${esc(prods.map(p => p[0]).join(', '))}</div>` + pick('analysis')],
+    ['it', 'IT Report Summary', 'ملخص تقرير تقنية المعلومات', `<div class="rinfo">${ic('link', 's')}Linked: IT Report — BIU review</div>` + it[0][3]],
+    ['econ', 'Economic Impact', 'الأثر الاقتصادي', rKv([['Direct jobs', rvN(240 + Math.floor(r() * 200))], ['Saudisation', (30 + Math.floor(r() * 15)) + '%'], ['Local content', (35 + Math.floor(r() * 20)) + '%'], ['Import substitution (SAR M / yr)', rvN(120 + Math.floor(r() * 200))], ['GDP contribution (SAR M / yr)', rvN(300 + Math.floor(r() * 300))], ['Export potential', 'GCC, Egypt']], 3)],
+    ['risks', 'Market Risks', 'مخاطر السوق', rTbl(['Risk', 'Rating', 'Mitigation'], [['Price competition from imports', 'Medium', 'Delivered-cost advantage in the Eastern Province'], ['Demand slowdown in construction', 'Medium', 'Diversified end-users; export option'], ['Raw-material price volatility', 'Low', 'Annual supply contracts with Ma\'aden / SABIC']].map(rw => [rw[0], rRate(rw[1]), rw[2]]))],
+    ['recommendations', 'Recommendations', 'التوصيات', rTxt('MSD supports the financing from a market perspective. The base case assumes 62% utilisation in year 1 rising to 85% by year 4.') + rCond('Conditions', ['Prior to first disbursement, the borrower to submit signed offtake agreements covering at least 30% of year-1 volume.', 'The borrower to submit annual sales reports by product and market for the loan tenor.'])],
+  ];
+}
+
 function rvAppendix(m) {
   const docs = [['Supported documents', 'organization_info.pdf', '6.5 KB'], ['Land documents', 'land_lease_contract.pdf', '1.2 MB'], ['Project layouts', 'site_layout_rev_C.pdf', '3.8 MB']];
   return ['appendix', 'Appendix', 'الملاحق', (m.x.type === 'Civil' ? rSub('Contacts') + rTbl(['Name', 'Position', 'Email', 'Contact details'], [['Abdullatif Samour', 'Eng., LEED GA', 'projects@client.example', '+966 5• ••• ••20']]) : '') + rSub('Attachments', `<span class="tiny muted">${docs.length} ${isAr() ? 'مرفقات' : 'documents'}</span>`) + `<div class="rdocs">${docs.map((d, i) => `<div class="rdoc"><span class="ficon f-pdf">PDF</span><div class="grow"><b>${esc(d[1])}</b><div class="tiny muted">${esc(d[0])} · ${d[2]} · ${rvD(new Date(new Date(m.prepOn).getTime() - (i + 3) * DAY).toISOString())}</div></div><button class="btn sm ghost" data-rvdoc="${esc(d[1])}">${ic('eye', 's')}${isAr() ? 'معاينة' : 'Preview'}</button></div>`).join('')}</div>`];
 }
 
 function rvSections(m) {
-  const t = m.x.type, body = t === 'FTR' ? rvFTR(m) : t === 'Civil' ? rvCivil(m) : t === 'Product' || t === 'FMR' ? rvProduct(m) : rvGeneric(m);
+  const t = m.x.type, body = t === 'FTR' ? rvFTR(m) : t === 'Civil' ? rvCivil(m) : t === 'Product' ? rvProduct(m) : t === 'FMR' ? rvFMR(m) : t === 'Safety' ? rvSafety(m) : t === 'IT' ? rvIT(m) : rvGeneric(m);
   return body.concat([rvAppendix(m)]);
 }
 

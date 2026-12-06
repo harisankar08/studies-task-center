@@ -15,22 +15,32 @@ function copilot(tk, ctx) {
       <div class="row" style="padding:0 10px 10px;gap:6px"><label class="btn sm">${ic('upload', 's')}${esc(t('Upload'))}<input type="file" data-upsrc hidden multiple></label><button class="btn sm" data-addlib>${ic('lib', 's')}${esc(t('Add from library'))}</button><button class="btn sm ghost" data-addref>${ic('link', 's')}${isAr() ? 'مرجع' : 'Reference'}</button></div></details>
     ${msgs.length ? '' : `<div class="cp-sum"><div class="eyebrow row" style="gap:6px;margin-bottom:6px">${SPARK(12)}${isAr() ? 'ملخص المهمة' : 'Task snapshot'}</div><div class="tiny" style="white-space:pre-wrap">${esc(canned(tk, 'summary'))}</div></div>`}
     <div class="tiny muted" style="margin-bottom:4px">${isAr() ? 'ابدأ بسرعة' : 'Jump starters'}</div><div class="jump">${JUMP.map(j => `<button data-jump="${j[0]}">${SPARK(12)}${esc(isAr() ? j[2] : j[1])}</button>`).join('')}</div>
-    <div class="msgs">${msgs.map(m => msgHtml(m, ctx)).join('')}</div></div>
+    <div class="msgs">${msgs.map((m, i) => msgHtml(m, ctx, i)).join('')}</div></div>
     <div class="panel-f"><div class="cbox"><textarea id="cpq" placeholder="${esc(t('Ask AI…'))}"></textarea><button class="send" data-cpsend aria-label="${esc(t('Send'))}">${ic('send')}</button></div><div class="tiny muted" style="margin-top:6px">${isAr() ? 'الذكاء الاصطناعي يساعد فقط — القرارات والاعتمادات تبقى للمستخدمين.' : 'AI assists — decisions and approvals stay with people.'}</div></div>`;
 }
-function msgHtml(m, ctx) {
+const DOC_KINDS = ['draft', 'mc', 'translate', 'rewrite'];
+function splitDoc(text, kind) {
+  const t = String(text || ''), m = /<doc>([\s\S]*?)(<\/doc>|$)/i.exec(t);
+  if (m) return { note: t.slice(0, m.index).replace(/\s+$/, '').trim() || (isAr() ? 'نص جاهز للتقرير:' : 'Ready for your report:'), doc: m[1].trim() };
+  if (DOC_KINDS.includes(kind)) return { note: isAr() ? 'نص جاهز للتقرير:' : 'Here is a draft for your report:', doc: t.trim() };
+  return { note: t.trim(), doc: '' };
+}
+const streamView = t => String(t || '').replace(/<\/?doc>/gi, '\n');
+function msgHtml(m, ctx, i) {
   if (m.r === 'u') return `<div class="msg u">${esc(m.x)}</div>`;
   if (m.pdf) return `<div class="msg a">${esc(m.x)}<div class="pdfcard" style="margin-top:8px"><span class="ficon f-pdf">PDF</span><span class="grow"><b>${esc(m.pdf)}</b><div class="tiny muted">${isAr() ? 'تم إنشاؤه الآن' : 'Generated just now'}</div></span><button class="btn sm" data-pdfprev="${esc(m.pdf)}">${ic('eye', 's')}</button><button class="btn sm" data-pdfdl="${esc(m.pdf)}">${ic('dl', 's')}</button></div></div>`;
-  return `<div class="msg a">${esc(m.x)}<div class="mact">${ctx === 'word' ? `<button class="btn sm ai" data-insert>${ic('plus', 's')}${isAr() ? 'إدراج في المستند' : 'Insert into document'}</button>` : `<button class="btn sm" data-openword>${ic('file', 's')}${isAr() ? 'فتح في Word' : 'Open in Word'}</button>`}<button class="btn sm ghost" data-copy>${ic('layers', 's')}${isAr() ? 'نسخ' : 'Copy'}</button></div></div>`;
+  const doc = m.doc ? `<div class="msg-doc"><div class="md-h">${ic('file', 's')}${isAr() ? 'نص التقرير' : 'Report text'}</div><div class="md-b">${m.doc.split(/\n{2,}/).map(p => `<p>${esc(p.trim())}</p>`).join('')}</div></div>` : '';
+  const ins = m.doc ? (ctx === 'word' ? `<button class="btn sm ai" data-insert="${i}">${ic('plus', 's')}${isAr() ? 'إدراج في المستند' : 'Insert into document'}</button>` : `<button class="btn sm" data-openword>${ic('file', 's')}${isAr() ? 'فتح في Word' : 'Open in Word'}</button>`) : '';
+  return `<div class="msg a"><div class="mtxt">${esc(m.x)}</div>${doc}<div class="mact">${ins}<button class="btn sm ghost" data-copy="${i}">${ic('layers', 's')}${isAr() ? 'نسخ' : 'Copy'}</button></div></div>`;
 }
 async function cpAsk(tk, prompt, kind, ctx) {
   const ch = S.chats[tk.id] = S.chats[tk.id] || [];
-  ch.push({ r: 'u', x: prompt }); const m = { r: 'a', x: '' }; ch.push(m);
+  ch.push({ r: 'u', x: prompt }); const m = { r: 'a', x: '' }; ch.push(m); const idx = ch.length - 1;
   const box = $('.msgs'); if (box) { box.insertAdjacentHTML('beforeend', `<div class="msg u"></div><div class="msg a"><span class="typing"><i></i><i></i><i></i></span></div>`); box.children[box.children.length - 2].textContent = prompt; box.parentElement.scrollTop = 1e6; }
   const el = box && box.lastElementChild;
-  const res = await askAI(tk, kind && kind !== 'chat' ? prompt + '. ' + (kind === 'pdf' ? 'Confirm the PDF contents in 2 lines.' : '') : prompt, x => { if (el) { el.textContent = x; box.parentElement.scrollTop = 1e6; } }, kind);
-  m.x = res; if (kind === 'pdf') m.pdf = TYPES[tk.type].short + '_' + CLIENTS[tk.client].en.split(' ')[0] + '_' + (tk.version || 'v0.1') + '.pdf';
-  if (el) { await typeOut(el, res); el.outerHTML = msgHtml(m, ctx); box.parentElement.scrollTop = 1e6; }
+  const res = await askAI(tk, kind && kind !== 'chat' ? prompt + '. ' + (kind === 'pdf' ? 'Confirm the PDF contents in 2 lines.' : '') : prompt, x => { if (el) { el.textContent = streamView(x); box.parentElement.scrollTop = 1e6; } }, kind);
+  const sp = splitDoc(res, kind); m.x = sp.note; m.doc = sp.doc; if (kind === 'pdf') m.pdf = TYPES[tk.type].short + '_' + CLIENTS[tk.client].en.split(' ')[0] + '_' + (tk.version || 'v0.1') + '.pdf';
+  if (el) { await typeOut(el, streamView(res)); el.outerHTML = msgHtml(m, ctx, idx); box.parentElement.scrollTop = 1e6; }
 }
 function bindCopilot(tk, ctx) {
   const root = ctx === 'word' ? $('.w-side') : $('.td-side'); if (!root || root._cp) return; root._cp = 1;
@@ -40,8 +50,8 @@ function bindCopilot(tk, ctx) {
     if (e.target.closest('[data-addlib]')) { libPicker(tk); return; }
     if (e.target.closest('[data-addref]')) { refModal(tk); return; }
     if (e.target.closest('[data-openword]')) { go('word-' + tk.id); return; }
-    const cp = e.target.closest('[data-copy]'); if (cp) { const txt = cp.closest('.msg').firstChild.textContent; navigator.clipboard && navigator.clipboard.writeText(txt).then(() => toast(isAr() ? 'تم النسخ' : 'Copied')).catch(() => toast(isAr() ? 'تعذّر النسخ' : 'Copy not allowed here', 'alert')); return; }
-    const ins = e.target.closest('[data-insert]'); if (ins) { insertAI(tk, ins.closest('.msg').firstChild.textContent); return; }
+    const cp = e.target.closest('[data-copy]'); if (cp) { const mm = (S.chats[tk.id] || [])[+cp.dataset.copy] || {}; const txt = mm.doc || mm.x || cp.closest('.msg').textContent; navigator.clipboard && navigator.clipboard.writeText(txt).then(() => toast(isAr() ? 'تم النسخ' : 'Copied')).catch(() => toast(isAr() ? 'تعذّر النسخ' : 'Copy not allowed here', 'alert')); return; }
+    const ins = e.target.closest('[data-insert]'); if (ins) { const mm = (S.chats[tk.id] || [])[+ins.dataset.insert]; if (mm && mm.doc) insertAI(tk, mm.doc); return; }
     const pv = e.target.closest('[data-pdfprev]'); if (pv) { reportPreview(tk, pv.dataset.pdfprev); return; }
     const pd = e.target.closest('[data-pdfdl]'); if (pd) { exportPDF(tk, pd.dataset.pdfdl); return; }
   });
@@ -51,7 +61,7 @@ function bindCopilot(tk, ctx) {
   });
   root.addEventListener('keydown', e => { const q = e.target; if (q.id === 'cpq' && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (q.value.trim()) { cpAsk(tk, q.value.trim(), 'chat', ctx); q.value = ''; } } });
 }
-function rerenderPanel(tk, ctx) { if (ctx === 'word') { const p = $('.w-side .panel'); if (p && S.wtab !== 'cmts') { p.innerHTML = panelHead(isAr() ? 'المساعد الذكي' : 'Tamkeen AI Copilot', true) + copilot(tk, 'word'); } } else render(); }
+function rerenderPanel(tk, ctx) { if (ctx === 'word') { const p = $('.w-side .panel'); if (p && S.wtab !== 'cmts') { p.innerHTML = panelHead(isAr() ? 'المساعد الذكي' : 'Copilot', true) + copilot(tk, 'word'); } } else render(); }
 function panelHead(title, ai) { return `<div class="panel-h">${ai ? SPARK(18) : ''}<h3 class="${ai ? 'ai-text' : ''}">${esc(title)}</h3>${S.ai && ai ? '<span class="ai-tag">LIVE</span>' : ''}</div>`; }
 
 /* ---------- detail page ---------- */
@@ -118,7 +128,7 @@ function detailPage(tk) {
     <div class="td-grid"><div class="td-body"><div class="tabs">${tabs.map(x => `<button data-tab="${x[0]}" class="${S.tab === x[0] ? 'on' : ''}">${esc(t(x[1]))}${x[2] ? `<span class="n">${x[2]}</span>` : ''}</button>`).join('')}</div><div class="td-tab">${body(tk)}</div></div>${propsPanel(tk)}</div>
   </div></div>
   <aside class="td-side ${S.panel ? 'open' : ''}"><nav class="rail">${rail.map(r => `<button data-panel="${r[0]}" class="${S.panel === r[0] ? 'on' : ''}" title="${esc(r[2])}">${ic(r[1], 'l')}<span>${esc(r[2])}</span>${r[3] ? `<span class="bdg">${r[3]}</span>` : ''}</button>`).join('')}</nav>
-    <div class="panel ${S.panel ? '' : 'closed'}">${S.panel === 'ai' ? panelHead(isAr() ? 'المساعد الذكي' : 'Tamkeen AI Copilot', true) + copilot(tk, 'task') : S.panel === 'cmts' ? commentsPanel(tk) : S.panel === 'act' ? panelHead(t('Activity')) + `<div class="panel-b">${timeline(tk)}</div>` : ''}</div></aside></main>`;
+    <div class="panel ${S.panel ? '' : 'closed'}">${S.panel === 'ai' ? panelHead(isAr() ? 'المساعد الذكي' : 'Copilot', true) + copilot(tk, 'task') : S.panel === 'cmts' ? commentsPanel(tk) : S.panel === 'act' ? panelHead(t('Activity')) + `<div class="panel-b">${timeline(tk)}</div>` : ''}</div></aside></main>`;
 }
 function tabOverview(tk) {
   const deps = tk.deps.map(byId).filter(Boolean), linked = TASKS.filter(x => x.client === tk.client && x.id !== tk.id && !tk.deps.includes(x.id));

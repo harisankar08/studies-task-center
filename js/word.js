@@ -43,17 +43,21 @@ function wcomments(tk) {
 function canEditDoc(tk) { return canAct(tk) && tk.status !== 'approved'; }
 function wordPage(tk) {
   const ed = canEditDoc(tk), reviewer = ed && tk.stage >= 4, c = CLIENTS[tk.client], fn = TYPES[tk.type].short + '_' + c.en.split(' ')[0] + '_' + (tk.version || 'v0.1') + '.docx';
-  const tabs = [['file', 'File'], ['home', 'Home'], ['insert', 'Insert'], ['review', 'Review'], ['ai', '✦ AI']];
-  return `<div class="ww" id="ww"><div class="w-title"><button class="wb" data-wback title="Back to task">${ic('back')}<span>${isAr() ? 'رجوع للمهمة' : 'Back to task'}</span></button><span class="wlogo">W</span><span class="fn">${esc(fn)}</span><span class="sv" id="wsv">${ed ? (isAr() ? 'محفوظ في SharePoint' : 'Saved to SharePoint') : (isAr() ? 'للقراءة فقط' : 'Read-only')}</span><span class="grow"></span>
+  const tabs = [['file', 'File'], ['home', 'Home'], ['insert', 'Insert'], ['draw', 'Draw'], ['design', 'Design'], ['layout', 'Layout'], ['references', 'References'], ['mailings', 'Mailings'], ['review', 'Review'], ['view', 'View'], ['help', 'Help'], ['ai', 'Copilot']];
+  const mode = wMode(tk), MODE = { edit: [ic('wand', 's'), isAr() ? 'تحرير' : 'Editing'], review: [ic('cmt', 's'), isAr() ? 'مراجعة' : 'Reviewing'], view: [ic('eye', 's'), isAr() ? 'عرض' : 'Viewing'] }[mode];
+  const flow = ed && tk.stage === 3 ? `<button class="wb solid" data-dact="submit">${ic('send', 's')}${esc(t('Submit for review'))}</button>` : reviewer ? `<button class="wb" data-dact="changes">${ic('refresh', 's')}${esc(t('Request changes'))}</button><button class="wb solid" data-dact="approve">${ic('check', 's')}${esc(t('Approve'))}</button>` : `<span class="wb ghost">${ic('lock', 's')}${tk.status === 'approved' ? (isAr() ? 'نهائي' : 'Final') : (isAr() ? 'لدى ' : 'With ') + esc(nm(owner(tk)))}</span>`;
+  return `<div class="ww wmode-${mode}" id="ww"><div class="w-title"><button class="wb" data-wback title="Back to task">${ic('back')}<span>${isAr() ? 'رجوع للمهمة' : 'Back to task'}</span></button><span class="w-sep"></span><span class="wlogo">W</span><button class="fnb" data-w2="props" title="${esc(fn)}"><span class="fn">${esc(fn)}</span><span class="sv" id="wsv">${ed ? (isAr() ? 'محفوظ في SharePoint' : 'Saved to SharePoint') : (isAr() ? 'للقراءة فقط' : 'Read-only')}</span>${ic('down', 's')}</button>
+    <span class="grow"></span><label class="w-search">${ic('search', 's')}<input id="wsearch" placeholder="${isAr() ? 'بحث (Alt + Q)' : 'Search (Alt + Q)'}"></label><span class="grow"></span>
     <span class="avs">${av(tk.officer, 'sm')}${tk.stage >= 4 ? av(tk.tl || tk.tlPlanned, 'sm') : ''}</span>
-    <button class="wb" data-wdesk>${ic('out', 's')}${isAr() ? 'فتح في تطبيق سطح المكتب' : 'Open in desktop app'}</button>
-    ${ed && tk.stage === 3 ? `<button class="wb solid" data-dact="submit">${ic('send', 's')}${esc(t('Submit for review'))}</button>` : reviewer ? `<button class="wb" data-dact="changes">${esc(t('Request changes'))}</button><button class="wb solid" data-dact="approve">${ic('check', 's')}${esc(t('Approve'))}</button>` : `<span class="wb">${ic('lock', 's')}${tk.status === 'approved' ? (isAr() ? 'نهائي' : 'Final') : (isAr() ? 'لدى ' : 'With ') + esc(nm(owner(tk)))}</span>`}</div>
-    <div class="w-tabs">${tabs.map(x => `<button data-wtab="${x[0]}" class="${S.wordTab === x[0] ? 'on' : ''} ${x[0] === 'ai' ? 'aitab ai-text' : ''}">${esc(x[1])}</button>`).join('')}<span class="grow"></span><button data-wside="ai" class="${S.wtab !== 'cmts' ? 'on' : ''}">${SPARK(12)} Copilot</button><button data-wside="cmts" class="${S.wtab === 'cmts' ? 'on' : ''}">${ic('msg', 's')} ${isAr() ? 'التعليقات' : 'Comments'} (${wcomments(tk).filter(x => !x.res).length})</button></div>
+    <button class="wb icon" data-wside="cmts" title="${isAr() ? 'التعليقات' : 'Comments'}">${ic('msg', 's')}</button>
+    <button class="wb" data-w2="modemenu">${MODE[0]}${esc(MODE[1])}${ic('down', 's')}</button>
+    <button class="wb" data-w2="share">${ic('out', 's')}${isAr() ? 'مشاركة' : 'Share'}</button>${flow}</div>
+    <div class="w-tabs">${tabs.map(x => `<button data-wtab="${x[0]}" class="${S.wordTab === x[0] ? 'on' : ''} ${x[0] === 'ai' ? 'aitab' : ''} ${x[0] === 'file' ? 'filetab' : ''}">${x[0] === 'ai' ? SPARK(12) + ' ' : ''}${esc(x[1])}</button>`).join('')}<span class="grow"></span><button data-wside="ai" class="${S.wtab !== 'cmts' ? 'on' : ''}">${SPARK(12)} Copilot</button><button data-wside="cmts" class="${S.wtab === 'cmts' ? 'on' : ''}">${ic('msg', 's')} ${isAr() ? 'التعليقات' : 'Comments'} (${wcomments(tk).filter(x => !x.res).length})</button></div>
     <div class="ribbon">${ribbon(tk, ed)}</div>
     <div class="w-body"><nav class="w-nav" id="wnav"></nav>
-      <div class="w-canvas" id="wcv">${tk.status === 'returned' ? `<div class="banner err" style="max-width:794px;margin:0 auto 12px">${ic('refresh')}<span class="t tiny">${esc((tk.comments.filter(x => x.kind === 'return').slice(-1)[0] || {}).text || '')}</span></div>` : ''}<article class="wpage" id="wpage" contenteditable="${ed}" spellcheck="true" dir="ltr">${docHTML(tk)}</article></div>
-      <aside class="w-side"><div class="panel" style="width:auto;height:100%">${S.wtab === 'cmts' ? wCmtPanel(tk, ed) : panelHead(isAr() ? 'المساعد الذكي' : 'Tamkeen AI Copilot', true) + copilot(tk, 'word')}</div></aside></div>
-    <div class="w-status"><span id="wpg">Page 1</span><span id="wwc">0 words</span><span>English (Saudi Arabia)</span>${S.track && canAct(tk) && tk.stage >= 4 ? `<span style="color:#185ABD">● ${isAr() ? 'تعقب التغييرات مفعّل' : 'Track changes on'}</span>` : ''}<span class="sp"></span><span>${isAr() ? 'الحفظ التلقائي' : 'AutoSave'} ● SharePoint · SIDF Studies / ${esc(tk.id)}</span><span>100%</span></div></div>`;
+      <div class="w-canvas" id="wcv">${tk.status === 'returned' ? `<div class="banner err" style="max-width:794px;margin:0 auto 12px">${ic('refresh')}<span class="t tiny">${esc((tk.comments.filter(x => x.kind === 'return').slice(-1)[0] || {}).text || '')}</span></div>` : ''}<article class="wpage" id="wpage" contenteditable="${ed && mode !== 'view'}" spellcheck="true" dir="ltr">${docHTML(tk)}</article></div>
+      <aside class="w-side"><div class="panel" style="width:auto;height:100%">${S.wtab === 'cmts' ? wCmtPanel(tk, ed) : panelHead(isAr() ? 'المساعد الذكي' : 'Copilot', true) + copilot(tk, 'word')}</div></aside></div>
+    <div class="w-status"><span id="wpg">Page 1</span><span id="wwc">0 words</span><span>English (Saudi Arabia)</span>${S.track && canAct(tk) && tk.stage >= 4 ? `<span style="color:#185ABD">● ${isAr() ? 'تعقب التغييرات مفعّل' : 'Track changes on'}</span>` : ''}<span class="sp"></span><span>${isAr() ? 'الحفظ التلقائي' : 'AutoSave'} ● SharePoint · SIDF Studies / ${esc(tk.id)}</span></div></div>`;
 }
 function ribbon(tk, ed) {
   const dis = ed ? '' : 'disabled';
@@ -92,19 +96,20 @@ function wordAfter(tk) {
 }
 function save() { const pg = $('#wpage'); if (pg) pg.dispatchEvent(new Event('input')); }
 function placeCaret(el) { const r = document.createRange(); r.selectNodeContents(el); r.collapse(true); const s = getSelection(); s.removeAllRanges(); s.addRange(r); el.focus && el.focus(); }
-function refreshSide(tk) { const p = $('.w-side .panel'); if (!p) return; p.innerHTML = S.wtab === 'cmts' ? wCmtPanel(tk, canEditDoc(tk)) : panelHead(isAr() ? 'المساعد الذكي' : 'Tamkeen AI Copilot', true) + copilot(tk, 'word'); $$('[data-wside]').forEach(b => b.classList.toggle('on', b.dataset.wside === (S.wtab === 'cmts' ? 'cmts' : 'ai'))); }
+function refreshSide(tk) { const p = $('.w-side .panel'); if (!p) return; p.innerHTML = S.wtab === 'cmts' ? wCmtPanel(tk, canEditDoc(tk)) : panelHead(isAr() ? 'المساعد الذكي' : 'Copilot', true) + copilot(tk, 'word'); $$('[data-wside]').forEach(b => b.classList.toggle('on', b.dataset.wside === (S.wtab === 'cmts' ? 'cmts' : 'ai'))); }
 async function draftSlot(tk, slot) {
   if (!slot) return; const key = slot.dataset.key; slot.innerHTML = `${SPARK(16)}<span class="q">${isAr() ? 'جارٍ الصياغة من المصادر المحددة…' : 'Drafting from your selected sources…'}</span><span class="typing"><i></i><i></i><i></i></span>`;
   const out = document.createElement('div'); out.className = 'ai-gen';
-  const txt = await askAI(tk, 'Draft the report section "' + slot.dataset.instr + '" as 1-2 concise professional paragraphs for the SIDF study. Text only.', x => { out.innerHTML = '<p></p>'; out.firstChild.textContent = x; }, 'draft');
-  const final = S.ai ? txt : (DRAFT[key] || txt);
+  const txt = await askAI(tk, 'Draft the report section "' + slot.dataset.instr + '" as 1-2 concise professional paragraphs for the SIDF study. Text only.', x => { out.innerHTML = '<p></p>'; out.firstChild.textContent = streamView(x); }, 'draft');
+  const final = S.ai ? splitDoc(txt, 'draft').doc : (DRAFT[key] || txt);
   out.innerHTML = '<p></p>'; out.firstChild.textContent = final; slot.replaceWith(out);
   const tag = document.createElement('div'); tag.contentEditable = 'false'; tag.className = 'tiny'; tag.style.cssText = 'color:#5636B0;margin:-6px 0 10px'; tag.innerHTML = SPARK(11) + ' ' + (isAr() ? 'مسودة بالذكاء الاصطناعي — راجعها قبل الإرسال' : 'AI draft — review before submitting'); out.after(tag);
-  log(tk, 'Drafted a section with AI Copilot'); save();
+  log(tk, 'Drafted a section with Copilot'); save();
 }
 function insertAI(tk, text) {
   const pg = $('#wpage'); if (!pg) return; if (!canEditDoc(tk)) { toast(isAr() ? 'المستند للقراءة فقط' : 'This document is read-only for you', 'lock'); return; }
-  const d = document.createElement('div'); d.className = 'ai-gen'; text.split(/\n{2,}/).forEach(par => { const p = document.createElement('p'); p.textContent = par.trim(); d.appendChild(p); });
+  const d = document.createElement('div'); d.className = 'ai-gen'; const tracked = S.track && tk.stage >= 4; text.split(/\n{2,}/).forEach(par => { const p = document.createElement('p'); if (tracked) { const i = document.createElement('ins'); i.className = 'tc'; i.textContent = par.trim(); p.appendChild(i); } else p.textContent = par.trim(); d.appendChild(p); });
+  const anc = S._insAt && $(`.mark-c[data-cmt="${S._insAt}"]`, pg); S._insAt = null; if (anc) { let n = anc; while (n.parentNode && n.parentNode !== pg && !n.parentNode.classList.contains('sb-c')) n = n.parentNode; n.after(d); d.scrollIntoView({ behavior: 'smooth', block: 'center' }); toast(isAr() ? 'أُدرج بعد النص المعلّق عليه' : 'Inserted after the commented text'); save(); return; }
   const sel = getSelection(); if (sel.rangeCount && pg.contains(sel.anchorNode)) { const r = sel.getRangeAt(0); let n = r.startContainer; while (n && n.parentNode !== pg) n = n.parentNode; n ? n.after(d) : pg.appendChild(d); } else { const slot = $('.ai-slot', pg); slot ? slot.replaceWith(d) : pg.appendChild(d); }
   d.scrollIntoView({ behavior: 'smooth', block: 'center' }); toast(isAr() ? 'أُدرج في المستند' : 'Inserted into the document'); save();
 }
@@ -122,7 +127,7 @@ async function rewriteRange(tk, range, mode) {
   const span = document.createElement('span'); span.style.background = '#EEE8FF'; span.textContent = src; range.deleteContents(); range.insertNode(span);
   const prompt = mode === 'translate' ? 'Translate to formal Arabic: ' + src : mode === 'shorten' ? 'Make this concise, keep facts: ' + src : 'Rewrite this in a clear, formal SIDF report style, keep all facts: ' + src;
   const fb = mode === 'translate' ? canned(tk, 'translate') : mode === 'shorten' ? src.split(/[.;]/)[0].trim() + '.' : src.replace(/approximately /gi, '').replace(/\bwe think\b/gi, 'the assessment indicates');
-  const out = S.ai ? await askAI(tk, prompt, x => { span.textContent = x; }, 'rewrite') : fb;
+  const out = S.ai ? splitDoc(await askAI(tk, prompt, x => { span.textContent = streamView(x); }, 'rewrite'), 'rewrite').doc : fb;
   if (S.track && canAct(tk) && tk.stage >= 4) { span.outerHTML = `<del class="tc">${esc(src)}</del> <ins class="tc">${esc(out)}</ins>`; } else { span.textContent = out; span.style.background = ''; if (mode === 'translate') span.dir = 'rtl'; }
   save();
 }
@@ -166,7 +171,7 @@ document.addEventListener('click', e => {
   if (d.rtl != null) { const s = getSelection(); let n = s.anchorNode; while (n && n.parentNode && n.parentNode.id !== 'wpage') n = n.parentNode; if (n && n.nodeType === 1) { n.dir = n.dir === 'rtl' ? 'ltr' : 'rtl'; save(); } return; }
   if (d.wdesk != null) { modal(`${mh(isAr() ? 'فتح في Word لسطح المكتب' : 'Open in Word desktop')}<div class="modal-b"><p style="margin-top:0">${isAr() ? 'في الإنتاج، يفتح هذا الزر الملف المخزّن في SharePoint Embedded داخل Word لسطح المكتب مع التأليف المشترك والحفظ التلقائي، وتظهر لوحة "تمكين+" (إضافة Office) بجانب المستند مع نفس المساعد الذكي.' : 'In production this opens the file stored in SharePoint Embedded in Word desktop, with co-authoring and AutoSave. The Tamkeen+ Office add-in shows the same Copilot, fields and Submit button in Word\'s task pane.'}</p><div class="kv"><div><small>Launch</small><b>ms-word:ofe|u|https://…/SIDF-Studies/${esc(tk.id)}.docx</b></div><div><small>Storage</small><b>SharePoint Embedded container · ${esc(tk.id)}</b></div><div><small>Add-in</small><b>Tamkeen+ Studies (Word task pane)</b></div></div></div><div class="modal-f"><button class="btn" data-close>${isAr() ? 'متابعة في المتصفح' : 'Keep working here'}</button></div>`); return; }
   if (d.cres) { const c = wcomments(tk).find(x => x.id === d.cres); c.res = true; const m = $(`.mark-c[data-cmt="${c.quote || c.id}"]`); m && m.classList.remove('mark-c'); refreshSide(tk); save(); return; }
-  if (d.cfix) { S.wtab = 'ai'; refreshSide(tk); bindCopilot(tk, 'word'); cpAsk(tk, 'Suggest a fix for this reviewer comment: ' + wcomments(tk).find(x => x.id === d.cfix).text, 'improve', 'word'); return; }
+  if (d.cfix) { const cc = wcomments(tk).find(x => x.id === d.cfix); S._insAt = cc && (cc.quote || cc.id); S.wtab = 'ai'; refreshSide(tk); bindCopilot(tk, 'word'); cpAsk(tk, 'Suggest replacement wording that resolves this reviewer comment: ' + wcomments(tk).find(x => x.id === d.cfix).text, 'fix', 'word'); return; }
   if (d.w) wAct(tk, d.w);
 });
 

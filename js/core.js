@@ -25,6 +25,7 @@ const nowISO = () => new Date().toISOString();
 
 /* ---------- icons ---------- */
 const P = {
+  pin: 'M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
   home: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z', tasks: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01',
   list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01', board: 'M4 4h5v16H4zM10 4h5v10h-5zM16 4h4v13h-4z', table: 'M3 5h18v14H3zM3 10h18M3 15h18M9 5v14',
   gantt: 'M4 5h8M7 10h10M5 15h7M11 20h9', cal: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5', users: 'M16 20v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1M9.5 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M21 20v-1a4 4 0 0 0-3-3.9M16 4.1a3.5 3.5 0 0 1 0 6.8',
@@ -137,16 +138,28 @@ function act(tk, a, p = {}) {
 (async () => {
   try { if (window.claude && claude.use) { S.ai = await claude.use('sample'); S.dl = await claude.use('downloads'); render(); } } catch (e) {}
 })();
+function srcDigest(tk) {
+  const c = CLIENTS[tk.client], pr = PRODUCTS[c.sector] || ['Industrial products', '—'], cap = Math.round(c.loan * 1.45), r = rvRand(tk.id);
+  const doc = $('#wpage') && route().id === tk.id ? $('#wpage').innerText.replace(/\s+/g, ' ').slice(0, 2500) : '';
+  return `Source extracts (sample data the officer selected):
+- Feasibility study v3: ${pr[0]} plant at ${c.city}; nameplate capacity ${pr[1]}; total project cost SAR ${cap}M (B&CW 22%, M&E 46%, pre-operating 8%); 26-month implementation; COD Q${1 + Math.floor(r() * 4)} 2028; manpower 298 FTE (Saudisation 34%).
+- Capex quotations v2: 3 competitive quotations for main M&E (Germany, Italy, China); lowest compliant bid within 3.2% of sponsor estimate; validity 120 days.
+- Land lease (MODON): ${(20000 + Math.floor(r() * 40000)).toLocaleString('en-US')} m² plot, 25-year term, annual rent SAR 8/m².
+- Site visit notes: site levelled and fenced; utilities (power, water, gas) confirmed by MODON; no adverse findings.
+- Tamkeen+ / MCI / MIM: CR active; industrial licence final; loan application ${c.la}; financing requested SAR ${c.loan}M; HS ${c.hs}.
+- Linked reports: ${tk.deps.map(d => d + ' (approved)').join(', ') || 'none'}.
+- Library benchmarks: comparable SIDF ${TYPES[tk.type].short}s show capex per tonne within ±6% and similar implementation periods.${doc ? '\n\nCurrent document text (excerpt): ' + doc : ''}`;
+}
 function ctxOf(tk) {
   const c = CLIENTS[tk.client], pr = PRODUCTS[c.sector] || ['Industrial products', '—'];
   const src = (S.sources[tk.id] || []).filter(s => s.on).map(s => s.n);
-  return `Task ${tk.id}: ${TYPES[tk.type].en} for ${c.en} (${c.sector}, ${c.city}). Loan application ${c.la}, financing SAR ${c.loan}M, phase ${tk.phase}. Product: ${pr[0]}, capacity ${pr[1]}, HS ${c.hs}. Status ${STL[tk.status]}, stage "${STEPS[tk.stage].en}", owner ${nm(owner(tk))}, due ${fdate(tk.due)}, SLA ${slaOf(tk).l}. Description: ${tk.desc} Checklist: ${tk.checklist.map(x => (x.done ? '[x] ' : '[ ] ') + x.t).join('; ')}. Comments: ${tk.comments.map(x => nm(x.by) + ': ' + x.text).join(' | ') || 'none'}. Selected sources: ${src.join('; ') || 'none'}.`;
+  return srcDigest(tk) + `\n\nTask ${tk.id}: ${TYPES[tk.type].en} for ${c.en} (${c.sector}, ${c.city}). Loan application ${c.la}, financing SAR ${c.loan}M, phase ${tk.phase}. Product: ${pr[0]}, capacity ${pr[1]}, HS ${c.hs}. Status ${STL[tk.status]}, stage "${STEPS[tk.stage].en}", owner ${nm(owner(tk))}, due ${fdate(tk.due)}, SLA ${slaOf(tk).l}. Description: ${tk.desc} Checklist: ${tk.checklist.map(x => (x.done ? '[x] ' : '[ ] ') + x.t).join('; ')}. Comments: ${tk.comments.map(x => nm(x.by) + ': ' + x.text).join(' | ') || 'none'}. Selected sources: ${src.join('; ') || 'none'}.`;
 }
 async function askAI(tk, prompt, onText, kind) {
   const fallback = () => canned(tk, kind, prompt);
   if (S.ai) {
     try {
-      const sys = `You are Tamkeen AI Copilot inside the SIDF Studies Department Task Center (Saudi Industrial Development Fund). You help market (MSD) and project (PSD) studies officers, team leads and managers prepare, review and approve studies such as FTR, FMR, Civil, Safety reports, opinions and condition fulfilment. Be concise, factual and structured; use short headings or bullets; SAR currency; never invent approvals. Business rules and approvals stay with humans. Answer in ${isAr() ? 'Arabic' : 'English'}. Plain text only, no markdown tables, no asterisks for bold.\n\nContext: ${tk ? ctxOf(tk) : 'Portfolio view: ' + visible().length + ' tasks visible to ' + me().name + ' (' + me().title + ').'}\n\nRequest: ${prompt}`;
+      const sys = `You are Copilot inside the SIDF Studies Department Task Center (Saudi Industrial Development Fund). You help market (MSD) and project (PSD) studies officers, team leads and managers prepare, review and approve studies such as FTR, FMR, Civil, Safety reports, opinions and condition fulfilment. Be concise, factual and structured; use short headings or bullets; SAR currency; never invent approvals. Business rules and approvals stay with humans. Answer in ${isAr() ? 'Arabic' : 'English'}. Plain text only, no markdown tables, no asterisks for bold.\n\nOutput rule: when the request asks for text that belongs in the report (draft, write, rewrite, shorten, translate, summarise for the report, MC draft, a section, a paragraph), reply with ONE short line for the user, then the report-ready text wrapped exactly in <doc> and </doc>. Inside <doc> put only finished report prose in the SIDF report voice: no greetings, no commentary, no questions, no notes about what you can or cannot see, no placeholders. When the request is a check, comparison, validation or question, answer briefly and do not use <doc>. You have the source extracts below; treat them as the documents the officer selected and use their figures.\n\nContext: ${tk ? ctxOf(tk) : 'Portfolio view: ' + visible().length + ' tasks visible to ' + me().name + ' (' + me().title + ').'}\n\nRequest: ${prompt}`;
       const r = await S.ai(sys, { onText: ({ text }) => onText && onText(text), modelTier: 'default', cache: false });
       return r.text;
     } catch (e) { if (e && e.code === 'not_granted') S.ai = null; return fallback(); }
@@ -171,6 +184,7 @@ function canned(tk, kind, prompt) {
     draft: `The ${pr[0].toLowerCase()} line will use proven technology with a ${pr[1]} nameplate capacity. Key equipment is sourced from established European suppliers under fixed-price quotations valid for 120 days. The sponsor's implementation plan allows 26 months to commercial operation, which is in line with comparable SIDF-financed projects in ${c.sector.toLowerCase()}. We recommend linking disbursements to EPC milestones and confirming utility connections with MODON before the second tranche.`,
     rewrite: `${prompt ? prompt.replace(/^Rewrite[^:]*:\s*/i, '') : ''}`.trim() || 'Rewritten text.',
     translate: 'يهدف المشروع إلى إنشاء مصنع حديث بطاقة إنتاجية معتمدة، وقد تمت مراجعة التكاليف الرأسمالية والتشغيلية ومطابقتها مع عروض الأسعار المقدمة من الموردين.',
+    fix: `Suggested wording that answers the reviewer — it cites the sources:\n<doc>The capital cost of SAR ${Math.round(c.loan * 1.45)}M reconciles with the three competitive M&E quotations (Germany, Italy, China) within 3.2% (Source: Capex quotations v2, received ${fdate(new Date(Date.now() - 12 * DAY).toISOString())}). Building and civil works are benchmarked against the CCD estimate and two comparable SIDF projects, which fall within ±6% (Source: Library — SIDF FTR benchmarks).</doc>`,
     pdf: `PDF generated from ${tk.version || 'v0.1'} with the selected sources listed in the appendix.`,
     chat: `Here is what I found for "${(prompt || '').slice(0, 80)}":\n\n• ${tk.id} is at "${STEPS[tk.stage].en}" (${slaOf(tk).l}).\n• ${tk.checklist.filter(x => !x.done).length} checklist items open: ${tk.checklist.filter(x => !x.done).map(x => x.t).slice(0, 3).join('; ') || 'none'}.\n• Suggested next step: ${nextAction(tk)}\n\nAsk me to draft a section, validate completeness or compare with past studies.`,
   };

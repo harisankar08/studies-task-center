@@ -1,8 +1,8 @@
 /* Smart Report Builder — "Prepare report" → choose AI or manual → AI drafts the report section by section in Word,
    then hands the document to the officer to edit. Content comes from the report-view generators (report.js). */
 
-const SB_TYPE = { ftr: 'FTR', rftr: 'FTR', civil: 'Civil', fmr: 'FMR', product: 'Product', safety: 'Safety', ir: 'IR', econ: 'Econ.' };
-const SB_SRC = { background: ['mci', 'sub'], products: ['mci', 'sub'], policy: ['lib'], submission: ['sub'], standards: ['sub', 'lib'], licenses: ['mci'], process: ['sub'], technology: ['sub'], team: ['sub'], supply: ['sub'], capacity: ['sub', 'dep'], capital: ['sub', 'lib'], risk: ['lib', 'sub'], implementation: ['sub'], comparison: ['lib'], recommendations: ['sub', 'mci', 'lib'], intro: ['sub'], site: ['mci', 'sub'], scope: ['sub'], ccd: ['sub', 'lib'], observations: ['sub'], recommendation: ['sub', 'lib'], year: ['sub'], sample: ['mci'], supply2: ['lib'], endusers: ['lib'], demand: ['lib', 'dep'], prices: ['lib'], success: ['sub'], analysis: ['lib'] };
+const SB_TYPE = { ftr: 'FTR', rftr: 'FTR', civil: 'Civil', fmr: 'FMR', product: 'Product', safety: 'Safety', it: 'IT', ir: 'IR', econ: 'Econ.' };
+const SB_SRC = { background: ['mci', 'sub'], products: ['mci', 'sub'], policy: ['lib'], submission: ['sub'], standards: ['sub', 'lib'], licenses: ['mci'], process: ['sub'], technology: ['sub'], team: ['sub'], supply: ['sub'], capacity: ['sub', 'dep'], capital: ['sub', 'lib'], risk: ['lib', 'sub'], implementation: ['sub'], comparison: ['lib'], recommendations: ['sub', 'mci', 'lib'], intro: ['sub'], site: ['mci', 'sub'], scope: ['sub'], ccd: ['sub', 'lib'], observations: ['sub'], recommendation: ['sub', 'lib'], year: ['sub'], sample: ['mci'], supply2: ['lib'], endusers: ['lib'], demand: ['lib', 'dep'], prices: ['lib'], success: ['sub'], analysis: ['lib'], slc: ['sub'], note: ['sub'], summary: ['sub', 'mci'], hazard: ['sub'], environment: ['sub'], energy: ['sub'], systems: ['sub', 'lib'], estimate: ['sub', 'lib'], itcost: ['sub', 'lib'], comments: ['sub'], market: ['lib', 'dep'], product: ['dep'], it: ['dep'], econ: ['lib'], risks: ['lib'] };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 function sbSources(tk) {
@@ -73,19 +73,20 @@ async function smartRun(tk) {
   const navBtns = () => $$('#wnav [data-nav]'); navBtns().forEach((b, i) => i > 0 && b.classList.add('sb-dim'));
   const step = (i, st) => { const li = $(`.sb-plan li[data-i="${i}"]`); if (!li) return; li.className = st; if (st === 'done') li.querySelector('em').textContent = ((Date.now() - sm.ts) / 1000).toFixed(1) + 's'; if (st !== 'q') li.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
   const srcOn = keys => $$('.sb-src span').forEach(s => s.classList.toggle('on', keys.includes(s.dataset.k)));
-  const prog = i => { $('#sbbar').style.width = (i / secs.length * 100) + '%'; $('#sbcount') && ($('#sbcount').textContent = i + ' / ' + secs.length); };
+  const prog = i => { if (!$('#sbbar')) return; $('#sbbar').style.width = (i / secs.length * 100) + '%'; $('#sbcount') && ($('#sbcount').textContent = i + ' / ' + secs.length); };
   await sleep(700);
   for (let i = 0; i < secs.length; i++) {
-    if (sm.skip || !document.body.contains(pg)) break;
+    if (!document.body.contains(pg)) { sm.state = 'done'; return; }
+    if (sm.skip) break;
     await sbHold(sm);
     const sec = secs[i], title = titles[i]; sm.ts = Date.now(); sm.cur = sec;
     step(i, 'read'); srcOn(SB_SRC[sids[i]] || ['sub']);
     $('#sbstep').innerHTML = `${isAr() ? 'قراءة المصادر لـ' : 'Reading sources for'} <b>${esc(title.replace(/^\d+\.\s*/, ''))}</b>`;
     const sk = document.createElement('div'); sk.className = 'sb-skel'; sk.innerHTML = `<div class="sb-sk-h"></div><div></div><div></div><div style="width:62%"></div>`; sec.before(sk);
-    sbScroll(cv, sk); await sleep(650 / sm.speed); await sbHold(sm); sk.remove(); if (sm.skip) break;
+    sbScroll(cv, sk); await sleep(650 / sm.speed); await sbHold(sm); if (!document.body.contains(pg)) { sm.state = 'done'; return; } sk.remove(); if (sm.skip) break;
     step(i, 'write'); $('#sbstep').innerHTML = `${isAr() ? 'كتابة' : 'Writing'} <b>${esc(title.replace(/^\d+\.\s*/, ''))}</b>`;
     sec.classList.remove('sb-wait'); sec.classList.add('sb-live'); const nb = navBtns()[i + 1]; nb && nb.classList.remove('sb-dim');
-    await sbType(sec, sm, cv);
+    await sbType(sec, sm, cv); if (!document.body.contains(pg)) { sm.state = 'done'; return; }
     sec.classList.remove('sb-live'); step(i, 'done'); prog(i + 1);
   }
   sbFinish(tk, secs);

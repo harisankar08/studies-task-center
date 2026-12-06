@@ -18,16 +18,16 @@
     'u-faraj':  { name: 'Mohammed Al-Faraj', ar: 'محمد الفرج', role: 'rm', dept: 'Credit', title: 'Relationship Manager', titleAr: 'مدير علاقة' },
     'u-sudairi':{ name: 'Abdullah Al-Sudairi', ar: 'عبدالله السديري', role: 'rm', dept: 'Credit', title: 'Portfolio Manager', titleAr: 'مدير محفظة' },
   };
-  const ACTING = ['u-noura', 'u-faisal', 'u-khalid', 'u-reem', 'u-ahmed', 'u-huda', 'u-sara'];
+  const ACTING = ['u-noura', 'u-omar', 'u-yousef', 'u-faisal', 'u-lama', 'u-khalid', 'u-reem', 'u-ahmed', 'u-huda', 'u-sara'];
 
   const TYPES = {
-    ftr:       { en: 'Full Technical Report', ar: 'التقرير الفني الشامل', short: 'FTR', dept: 'PSD', sla: 15, director: true, tpl: 'ftr' },
+    ftr:       { en: 'Full Technical Report', ar: 'التقرير الفني الشامل', short: 'FTR', dept: 'PSD', sla: 15, tpl: 'ftr' },
     rftr:      { en: 'Revised FTR', ar: 'تقرير فني معدّل', short: 'R-FTR', dept: 'PSD', sla: 7, tpl: 'ftr' },
     civil:     { en: 'Civil Study Report', ar: 'تقرير الدراسة المدنية', short: 'Civil', dept: 'PSD', sla: 10, tpl: 'civil' },
     safety:    { en: 'Safety Report', ar: 'تقرير السلامة', short: 'Safety', dept: 'PSD', sla: 8, tpl: 'generic' },
     ir:        { en: 'Investment Review', ar: 'مراجعة استثمارية', short: 'IR', dept: 'PSD', sla: 10, director: true, tpl: 'generic' },
     prescreen: { en: 'Pre-screening', ar: 'فحص أولي', short: 'Pre-screen', dept: 'PSD', sla: 3, tpl: 'opinion' },
-    fmr:       { en: 'Full Marketing Report', ar: 'التقرير التسويقي الشامل', short: 'FMR', dept: 'MSD', sla: 12, director: true, tpl: 'fmr' },
+    fmr:       { en: 'Full Marketing Report', ar: 'التقرير التسويقي الشامل', short: 'FMR', dept: 'MSD', sla: 12, tpl: 'fmr' },
     product:   { en: 'Product Report', ar: 'تقرير المنتج', short: 'Product', dept: 'MSD', sla: 8, tpl: 'fmr' },
     it:        { en: 'IT Report', ar: 'تقرير IT', short: 'IT', dept: 'MSD', sla: 6, tpl: 'generic' },
     econ:      { en: 'Economic Impact Report', ar: 'تقرير الأثر الاقتصادي', short: 'Econ.', dept: 'MSD', sla: 6, tpl: 'generic' },
@@ -62,6 +62,11 @@
   // [id, type, client, dept, officer, status, stage, receivedOffset, priority, progress, extra]
   const ROWS = [
     ['PSD-FTR-2633', 'ftr', 4, 'PSD', 'u-noura', 'assigned', 3, -1, 'high', 0, { deps: ['MSD-FMR-2603'] }],
+    ['PSD-CIV-2634', 'civil', 0, 'PSD', 'u-omar', 'assigned', 3, -1, 'high', 0],
+    ['PSD-SAF-2635', 'safety', 6, 'PSD', 'u-yousef', 'assigned', 3, -1, 'medium', 0],
+    ['MSD-FMR-2636', 'fmr', 3, 'MSD', 'u-faisal', 'assigned', 3, -1, 'high', 0],
+    ['MSD-PRD-2637', 'product', 7, 'MSD', 'u-lama', 'assigned', 3, -1, 'medium', 0],
+    ['MSD-IT-2638', 'it', 5, 'MSD', 'u-faisal', 'assigned', 3, -1, 'medium', 0],
     ['PSD-FTR-2611', 'ftr', 0, 'PSD', 'u-noura', 'inprogress', 3, -11, 'high', 55, { deps: ['MSD-FMR-2603'], flagship: true }],
     ['PSD-RFTR-2598', 'rftr', 1, 'PSD', 'u-noura', 'returned', 3, -5, 'critical', 70, { returned: 1 }],
     ['PSD-CIV-2620', 'civil', 2, 'PSD', 'u-omar', 'inprogress', 3, -4, 'medium', 30],
@@ -84,7 +89,7 @@
     ['MSD-ECO-2614', 'econ', 7, 'MSD', 'u-lama', 'inprogress', 3, -6, 'low', 35],
     ['MSD-OPN-2626', 'opinion', 5, 'MSD', null, 'received', 1, -1, 'medium', 0],
     ['MSD-PRD-2607', 'product', 1, 'MSD', 'u-lama', 'review', 5, -8, 'high', 100],
-    ['MSD-FMR-2595', 'fmr', 4, 'MSD', 'u-faisal', 'review', 6, -13, 'high', 100],
+    ['MSD-FMR-2595', 'fmr', 4, 'MSD', 'u-faisal', 'review', 5, -13, 'high', 100],
     ['MSD-CND-2628', 'condition', 8, 'MSD', null, 'assigned', 2, -1, 'medium', 0],
     ['MSD-FMR-2580', 'fmr', 2, 'MSD', 'u-lama', 'approved', 7, -35, 'medium', 100],
     ['MSD-IT-2618', 'it', 1, 'MSD', 'u-faisal', 'onhold', 3, -4, 'medium', 25, { hold: 'Awaiting client — 3-year import invoices' }],
@@ -221,6 +226,7 @@
     ['Product', 'Generic Oral Solid Dosage (HS 3004)', 6, '2024', 'u-faisal', 44],
     ['FMR', 'Steel Pipes — GCC demand outlook', 4, '2024', 'u-faisal', 42],
     ['Civil', 'Food Park Warehouses — Tabuk', 2, '2025', 'u-omar', 40],
+    ['IT', 'Date Processing Plant — ERP & MES', 5, '2025', 'u-faisal', 38],
   ].map((r, i) => ({ id: 'LIB-' + (3100 + i), type: r[0], title: r[1], sector: CLIENTS[r[2]].sector, client: r[2], year: r[3], by: r[4], rel: r[5], approved: D(-(60 + i * 37)), ver: 'v1.' + (i % 3) }));
 
   // Report templates (sections). {f:..} = content control bound to Tamkeen+ data

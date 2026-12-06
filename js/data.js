@@ -61,6 +61,7 @@
 
   // [id, type, client, dept, officer, status, stage, receivedOffset, priority, progress, extra]
   const ROWS = [
+    ['PSD-FTR-2633', 'ftr', 4, 'PSD', 'u-noura', 'assigned', 3, -1, 'high', 0, { deps: ['MSD-FMR-2603'] }],
     ['PSD-FTR-2611', 'ftr', 0, 'PSD', 'u-noura', 'inprogress', 3, -11, 'high', 55, { deps: ['MSD-FMR-2603'], flagship: true }],
     ['PSD-RFTR-2598', 'rftr', 1, 'PSD', 'u-noura', 'returned', 3, -5, 'critical', 70, { returned: 1 }],
     ['PSD-CIV-2620', 'civil', 2, 'PSD', 'u-omar', 'inprogress', 3, -4, 'medium', 30],

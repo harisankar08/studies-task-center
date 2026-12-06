@@ -102,6 +102,7 @@ function primaryActs(tk) {
   if (!mine) return `<button class="btn" data-dact="openword">${ic('eye')}${isAr() ? 'عرض في Word' : 'View in Word'}</button>`;
   if (tk.stage === 1) return `<button class="btn pri" data-dact="assignTL">${ic('userplus')}${esc(t('Assign to Team Lead'))}</button>`;
   if (tk.stage === 2) return `<button class="btn pri" data-dact="assignOfficer">${ic('userplus')}${esc(t('Assign to Officer'))}</button>`;
+  if (tk.stage === 3 && !tk.version && tk.status !== 'onhold') return more([['pause', 'pause', t('Pause SLA')]]) + `<button class="btn pri lg" data-dact="prepare">${ic('wand')}${isAr() ? 'إعداد التقرير' : 'Prepare report'}</button>`;
   if (tk.stage === 3) return more([tk.status === 'onhold' ? ['resume', 'play', t('Resume')] : ['pause', 'pause', t('Pause SLA')], ['draft', 'save', t('Save as draft')]]) + `<button class="btn" data-dact="submit">${ic('send')}${esc(t('Submit for review'))}</button>${W(t('Open in Word'))}`;
   return `<button class="btn dan" data-dact="changes">${ic('refresh')}${esc(t('Request changes'))}</button><button class="btn pri" data-dact="approve">${ic('check')}${esc(t('Approve'))}</button>${W(t('Review in Word'))}`;
 }
@@ -184,7 +185,7 @@ document.addEventListener('change', e => {
 function dact(tk, a) {
   ({ assignTL: () => assignModal(tk, 'tl'), assignOfficer: () => assignModal(tk, 'officer'), openword: () => go('word-' + tk.id), draft: () => { act(tk, 'draft'); toast(isAr() ? 'حُفظت المسودة ' + tk.version : 'Draft saved as ' + tk.version); }, submit: () => submitModal(tk),
     approve: () => approveModal(tk), changes: () => changesModal(tk), pause: () => pauseModal(tk), resume: () => { act(tk, 'resume'); toast(isAr() ? 'استؤنف مستوى الخدمة' : 'SLA resumed'); }, archive: () => { act(tk, 'archive'); toast(isAr() ? 'تمت الأرشفة' : 'Archived'); go('tasks'); },
-    preview: () => reportPreview(tk), pdf: () => exportPDF(tk) })[a]();
+    prepare: () => prepareModal(tk), preview: () => reportPreview(tk), pdf: () => exportPDF(tk) })[a]();
 }
 
 /* ---------- dialogs ---------- */

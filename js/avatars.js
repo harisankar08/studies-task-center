@@ -1,5 +1,5 @@
 /* AI-generated photo avatars (fictional people) with illustrated SVG fallback */
-const AVP = ['noura','lama','reem','huda','sara','omar','yousef','faisal','khalid','ahmed','faraj','sudairi'];
+const AVP = ['noura','lama','reem','huda','sara','omar','yousef','faisal','khalid','ahmed','faraj','sudairi','mansour'];
 /* Illustrated avatars — original SVG portraits (Saudi men in ghutra/shemagh, women in hijab). */
 const AVX = {
   'u-noura':   { g: 'f', skin: '#E2B48C', scarf: '#3E4A6B', bg: '#E4ECF7' },
@@ -13,6 +13,7 @@ const AVX = {
   'u-khalid':  { g: 'm', skin: '#D9AA80', cloth: 'red', bg: '#F4EBDD', beard: '#2A211C' },
   'u-ahmed':   { g: 'm', skin: '#E0B48C', cloth: 'white', bg: '#E1F0EE', beard: '#3A2C22', glasses: 1 },
   'u-faraj':   { g: 'm', skin: '#CF9C72', cloth: 'white', bg: '#EEE8F6', beard: '#8E8A86' },
+  'u-mansour': { g: 'm', skin: '#D8AC86', cloth: 'white', bg: '#E4ECF7', beard: '#9A948E', glasses: 1 },
   'u-sudairi': { g: 'm', skin: '#D8A87E', cloth: 'red', bg: '#F6E7E2', beard: '#2A211C' },
 };
 const _avc = {};

@@ -8,11 +8,11 @@ const SLA_ST = [
   ['prepare', 3, 'officer', 'Prepare report', 'إعداد التقرير'],
   ['tlreview', 4, 'tl', 'TL review', 'مراجعة قائد الفريق'],
   ['dmapprove', 5, 'dm', 'DM approval', 'اعتماد مدير القسم'],
-  ['director', 6, 'director', 'Director sign-off', 'اعتماد المديرة'],
+  ['director', 6, 'director', 'Director sign-off', 'اعتماد مدير الإدارة'],
 ];
-const SLA_WHO = { dm: ['Division Manager', 'مدير القسم'], tl: ['Team Lead', 'قائد الفريق'], officer: ['Officer', 'الأخصائي'], director: ['Director', 'المديرة'] };
+const SLA_WHO = { dm: ['Division Manager', 'مدير القسم'], tl: ['Team Lead', 'قائد الفريق'], officer: ['Officer', 'الأخصائي'], director: ['Director', 'مدير الإدارة'] };
 const slaAdmin = () => ['dm', 'director'].includes(role());
-const slaCanEdit = k => role() === 'director' || (role() === 'dm' && TYPES[k].dept === me().dept);
+const slaCanEdit = k => TYPES[k].dept === me().dept || (role() === 'director' && TYPES[k].dept === 'ANY');
 const dd = n => (Math.round(n * 2) / 2).toString();
 const dLab = n => isAr() ? dd(n) + (n === 1 ? ' يوم' : n === 2 ? ' يومان' : ' أيام') : dd(n) + (n === 1 ? ' day' : ' days');
 const caseSla = (st, dir) => SLA_ST.reduce((a, [k]) => a + (k === 'director' && !dir ? 0 : +st[k] || 0), 0);
@@ -72,18 +72,18 @@ function slaBar(d) {
 function slaRow(k) {
   const d = slaDraft()[k], ed = slaCanEdit(k), T = TYPES[k];
   const inp = (s, dis) => `<input class="in sla-in" type="number" min="0.5" max="60" step="0.5" value="${dd(d.st[s])}" data-sk="${k}:${s}" ${ed && !dis ? '' : 'disabled'} aria-label="${esc(tyl(k) + ' — ' + s)}">`;
-  return `<tr data-slarow="${k}" class="${ed ? '' : 'ro'}"><td class="b sla-ty"><div>${esc(tyl(k))}</div>${ed ? '' : `<span class="tiny muted sla-lock">${ic('lock', 's')}${esc(T.dept === 'ANY' ? (isAr() ? 'تديره المديرة' : 'Managed by the Director') : (isAr() ? 'يديره مدير قسم ' : 'Managed by the ') + T.dept + (isAr() ? '' : ' Division Manager'))}</span>`}</td>
-    ${SLA_ST.map(([s]) => s === 'director' ? `<td><div class="sla-dir"><input type="checkbox" data-sdir="${k}" ${d.dir ? 'checked' : ''} ${ed ? '' : 'disabled'} aria-label="${esc(isAr() ? 'اعتماد المديرة مطلوب' : 'Director sign-off required')}">${d.dir ? inp(s) : `<span class="tiny muted">${isAr() ? 'غير مطلوب' : 'Off'}</span>`}</div></td>` : `<td>${inp(s)}</td>`).join('')}
+  return `<tr data-slarow="${k}" class="${ed ? '' : 'ro'}"><td class="b sla-ty"><div>${esc(tyl(k))}</div>${ed ? '' : `<span class="tiny muted sla-lock">${ic('lock', 's')}${esc(T.dept === 'ANY' ? (isAr() ? 'يديره مدير الإدارة' : 'Managed by the Director') : (isAr() ? 'يديره مدير قسم ' : 'Managed by the ') + T.dept + (isAr() ? '' : ' Division Manager'))}</span>`}</td>
+    ${SLA_ST.map(([s]) => s === 'director' ? `<td><div class="sla-dir"><input type="checkbox" data-sdir="${k}" ${d.dir ? 'checked' : ''} ${ed ? '' : 'disabled'} aria-label="${esc(isAr() ? 'اعتماد مدير الإدارة مطلوب' : 'Director sign-off required')}">${d.dir ? inp(s) : `<span class="tiny muted">${isAr() ? 'غير مطلوب' : 'Off'}</span>`}</div></td>` : `<td>${inp(s)}</td>`).join('')}
     <td class="sla-rw"><input class="in sla-in" type="number" min="0" max="10" step="0.5" value="${dd(d.rework)}" data-srw="${k}" ${ed ? '' : 'disabled'} aria-label="${esc(isAr() ? 'مهلة التعديل لكل إعادة' : 'Rework allowance per return')}"></td>
     <td class="sla-tot"><b data-stot="${k}">${dd(caseSla(d.st, d.dir))}</b><span class="tiny muted">${isAr() ? 'أيام' : 'days'}</span><div data-sbar="${k}">${slaBar(d)}</div></td></tr>`;
 }
 const slaLast = () => S.slaLog[0];
 setPage = function () {
   if (!slaAdmin()) return dashPage();
-  const n = Object.keys(TYPES).length, mine = Object.keys(TYPES).filter(slaCanEdit).length, last = slaLast();
+  const n = Object.keys(TYPES).filter(k => TYPES[k].dept === me().dept || TYPES[k].dept === 'ANY').length, mine = Object.keys(TYPES).filter(slaCanEdit).length, last = slaLast();
   const tiles = [
     { go: 'settings-sla', icon: 'clock', t: isAr() ? 'مستوى الخدمة حسب المرحلة' : 'SLA by stage', d: isAr() ? 'عدد أيام كل مرحلة لكل نوع تقرير. مستوى خدمة الحالة يُحسب تلقائياً.' : 'Days for each stage of every report type. The case SLA is calculated from them.',
-      meta: [isAr() ? `${n} أنواع تقارير` : `${n} report types`, role() === 'director' ? (isAr() ? 'يمكنك تعديل الكل' : 'You can edit all') : (isAr() ? `يمكنك تعديل ${mine}` : `You can edit ${mine}`)],
+      meta: [isAr() ? `${n} أنواع تقارير` : `${n} report types`, (isAr() ? `يمكنك تعديل ${mine}` : `You can edit ${mine}`)],
       foot: last ? `${isAr() ? 'آخر تغيير' : 'Last changed'} ${fdt(last.at)} · ${nm(last.by)}` : (isAr() ? 'لا تغييرات بعد' : 'No changes yet') },
   ];
   return `<div class="page set-page"><div class="ptitle"><div><h1>${esc(t('Settings'))}</h1><p>${esc(isAr() ? 'إعدادات الإدارة لمركز مهام الدراسات' : 'Admin controls for the Studies Task Center')}</p></div></div>
@@ -93,14 +93,14 @@ function slaPage() {
   if (!slaAdmin()) return dashPage();
   const dir = role() === 'director', mine = Object.keys(TYPES).filter(slaCanEdit).length, dirty = slaDirty();
   const groups = [['PSD', isAr() ? 'الدراسات الفنية (PSD)' : 'Project Studies (PSD)'], ['MSD', isAr() ? 'الدراسات التسويقية (MSD)' : 'Market Studies (MSD)'], ['ANY', isAr() ? 'مشتركة بين الإدارتين' : 'Shared by both departments']];
-  const order = dir ? groups : groups.slice().sort((a, b) => (b[0] === me().dept) - (a[0] === me().dept));
+  const order = groups.filter(g => g[0] === me().dept || g[0] === 'ANY');
   const th = SLA_ST.map(([, , w, en, ar]) => `<th><span class="sla-th"><i class="w-${w}"></i>${esc(isAr() ? ar : en)}</span><small>${esc(isAr() ? SLA_WHO[w][1] : SLA_WHO[w][0])}</small></th>`).join('');
   const log = S.slaLog.slice(0, 12);
   const acts = `<span class="sla-dirty" ${dirty ? '' : 'hidden'}>${ic('info', 's')}${isAr() ? 'تغييرات غير محفوظة' : 'Unsaved changes'}</span><button class="btn sm" id="sladisc" ${dirty ? '' : 'hidden'}>${isAr() ? 'تجاهل' : 'Discard'}</button><button class="btn pri sm" id="slasave" ${dirty ? '' : 'disabled'}>${ic('save', 's')}${isAr() ? 'حفظ التغييرات' : 'Save changes'}</button>`;
   return `<div class="page sla-page">${subbar([[t('Settings'), 'settings'], [isAr() ? 'مستوى الخدمة حسب المرحلة' : 'SLA by stage']], 'settings', `<div class="row" style="gap:8px">${acts}</div>`)}
-    <div class="ptitle"><div><h1>${esc(isAr() ? 'مستوى الخدمة حسب المرحلة' : 'SLA by stage')}</h1><p>${esc(dir ? (isAr() ? 'كل أنواع التقارير في الإدارتين' : 'Every report type in both departments') : (isAr() ? 'أنواع تقارير إدارتك' : 'Your department\'s report types'))}</p></div></div>
+    <div class="ptitle"><div><h1>${esc(isAr() ? 'مستوى الخدمة حسب المرحلة' : 'SLA by stage')}</h1><p>${esc((isAr() ? 'أنواع تقارير ' : 'Report types for ') + me().dept + (isAr() ? ' والأنواع المشتركة' : ' and shared types'))}</p></div></div>
     <div class="card"><div class="card-h"><div><h2>${isAr() ? 'المراحل والأيام' : 'Stages and days'}</h2><div class="tiny muted" style="margin-top:2px">${esc(isAr() ? 'أيام عمل. مستوى خدمة الحالة = مجموع المراحل ويُحسب تلقائياً.' : 'Business days. The case SLA is the sum of the stages and is calculated for you.')}</div></div>
-      <span class="tiny muted">${esc(isAr() ? `يمكنك تعديل ${mine} من ${Object.keys(TYPES).length} أنواع` : `You can edit ${mine} of ${Object.keys(TYPES).length} types`)}</span></div>
+      <span class="tiny muted">${esc(isAr() ? `يمكنك تعديل ${mine} من ${Object.keys(TYPES).filter(k => TYPES[k].dept === me().dept || TYPES[k].dept === 'ANY').length} أنواع` : `You can edit ${mine} of ${Object.keys(TYPES).filter(k => TYPES[k].dept === me().dept || TYPES[k].dept === 'ANY').length} types`)}</span></div>
       <div class="banner info sla-note">${ic('clock')}<span class="t tiny">${esc(isAr() ? 'تُطبّق التغييرات على المهام التي تُنشأ بعد الحفظ فقط. المهام الجارية تحتفظ بمستوى الخدمة الذي بدأت به. كل تغيير يُسجّل في سجل التدقيق.' : 'Changes apply only to tasks created after you save. Tasks already in progress keep the SLA they started with. Every change is recorded in the audit log.')}</span></div>
       <div class="tbl-wrap sla-wrap"><table class="t sla-t"><thead><tr><th>${t('Type')}</th>${th}<th><span class="sla-th">${ic('refresh', 's')}${isAr() ? 'مهلة التعديل' : 'Rework'}</span><small>${isAr() ? 'لكل إعادة' : 'per return'}</small></th><th>${isAr() ? 'مستوى خدمة الحالة' : 'Case SLA'}</th></tr></thead>
       <tbody>${order.map(([g, lab]) => { const ks = Object.keys(TYPES).filter(k => TYPES[k].dept === g); return ks.length ? `<tr class="sla-g"><td colspan="${SLA_ST.length + 3}">${g === 'ANY' ? '' : `<span class="tchip dept-${g}">${g}</span>`}<b>${esc(lab)}</b></td></tr>` + ks.map(slaRow).join('') : ''; }).join('')}</tbody></table></div>
@@ -109,7 +109,7 @@ function slaPage() {
     <div style="margin-top:16px;max-width:720px"><div class="card"><div class="card-h"><h2>${isAr() ? 'سجل التغييرات' : 'Change history'}</h2></div><div class="card-b col tiny sla-log">${log.length ? log.map(x => `<div class="row" style="align-items:flex-start">${av(x.by, 'sm')}<span class="grow"><b>${esc(nm(x.by))}</b> · ${esc(tyl(x.type))}<div>${esc(slaWhat(x.what))}: <s class="muted">${esc(slaVal(x.from))}</s> → <b>${esc(slaVal(x.to))}</b></div><div class="muted">${fdt(x.at)}</div></span></div>`).join('') : `<div class="muted">${isAr() ? 'لا تغييرات بعد. كل تعديل يُسجّل هنا مع من غيّره ومتى.' : 'No changes yet. Each edit is logged here with who changed it and when.'}</div>`}</div></div>
       </div></div>`;
 }
-const slaWhat = w => { if (!isAr()) return w; const st = SLA_ST.find(x => x[3] === w); return st ? st[4] : { 'Director sign-off': 'اعتماد المديرة', 'Rework per return': 'مهلة التعديل لكل إعادة', 'Case SLA': 'مستوى خدمة الحالة' }[w] || w; };
+const slaWhat = w => { if (!isAr()) return w; const st = SLA_ST.find(x => x[3] === w); return st ? st[4] : { 'Director sign-off': 'اعتماد مدير الإدارة', 'Rework per return': 'مهلة التعديل لكل إعادة', 'Case SLA': 'مستوى خدمة الحالة' }[w] || w; };
 const slaVal = v => { if (!isAr()) return v; const m = /^([\d.]+) days?$/.exec(v); return m ? dLab(+m[1]) : { Required: 'مطلوب', Off: 'غير مطلوب' }[v] || v; };
 function slaRefresh(k) {
   const d = slaDraft()[k], tot = $(`[data-stot="${k}"]`), bar = $(`[data-sbar="${k}"]`);

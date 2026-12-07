@@ -14,11 +14,12 @@
     'u-reem':   { name: 'Reem Al-Otaibi', ar: 'ريم العتيبي', role: 'tl', dept: 'MSD', title: 'Team Leader · MSD Div. 1', titleAr: 'قائدة فريق · إدارة الدراسات التسويقية' },
     'u-ahmed':  { name: 'Ahmed Al-Zahrani', ar: 'أحمد الزهراني', role: 'dm', dept: 'PSD', title: 'Division Manager · PSD', titleAr: 'مدير قسم · الدراسات الفنية' },
     'u-huda':   { name: 'Huda Al-Saleh', ar: 'هدى الصالح', role: 'dm', dept: 'MSD', title: 'Division Manager · MSD', titleAr: 'مديرة قسم · الدراسات التسويقية' },
-    'u-sara':   { name: 'Dr. Sara Al-Rashid', ar: 'د. سارة الراشد', role: 'director', dept: 'ALL', title: 'Director, Studies', titleAr: 'مديرة الدراسات' },
+    'u-sara':   { name: 'Dr. Sara Al-Rashid', ar: 'د. سارة الراشد', role: 'director', dept: 'PSD', title: 'Director · Project Studies (PSD)', titleAr: 'مديرة إدارة الدراسات الفنية' },
+    'u-mansour':{ name: 'Dr. Abdulrahman Al-Mansour', ar: 'د. عبدالرحمن المنصور', role: 'director', dept: 'MSD', title: 'Director · Market Studies (MSD)', titleAr: 'مدير إدارة الدراسات التسويقية' },
     'u-faraj':  { name: 'Mohammed Al-Faraj', ar: 'محمد الفرج', role: 'rm', dept: 'Credit', title: 'Relationship Manager', titleAr: 'مدير علاقة' },
     'u-sudairi':{ name: 'Abdullah Al-Sudairi', ar: 'عبدالله السديري', role: 'rm', dept: 'Credit', title: 'Portfolio Manager', titleAr: 'مدير محفظة' },
   };
-  const ACTING = ['u-noura', 'u-omar', 'u-yousef', 'u-faisal', 'u-lama', 'u-khalid', 'u-reem', 'u-ahmed', 'u-huda', 'u-sara'];
+  const ACTING = ['u-noura', 'u-omar', 'u-yousef', 'u-faisal', 'u-lama', 'u-khalid', 'u-reem', 'u-ahmed', 'u-huda', 'u-sara', 'u-mansour'];
 
   const TYPES = {
     ftr:       { en: 'Full Technical Report', ar: 'التقرير الفني الشامل', short: 'FTR', dept: 'PSD', sla: 15, tpl: 'ftr' },
@@ -55,7 +56,7 @@
     { k: 'prepare', who: 'officer', en: 'Prepare report', ar: 'إعداد التقرير', sla: null },
     { k: 'tlreview', who: 'tl', en: 'Team Lead review', ar: 'مراجعة قائد الفريق', sla: 2 },
     { k: 'dmapprove', who: 'dm', en: 'Division Manager approval', ar: 'اعتماد مدير القسم', sla: 2 },
-    { k: 'director', who: 'director', en: 'Director sign-off', ar: 'اعتماد المديرة', sla: 2 },
+    { k: 'director', who: 'director', en: 'Director sign-off', ar: 'اعتماد مدير الإدارة', sla: 2 },
     { k: 'publish', who: 'system', en: 'Published to Tamkeen+', ar: 'نشر في تمكين+', sla: 0 },
   ];
 

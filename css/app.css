@@ -975,7 +975,7 @@ tr.sb-r0{transform:none}
 .tc .lrow .tt{gap:4px}
 .tc .addrow{opacity:.7}
 @media(max-width:760px){.page.tc{padding:18px 14px 40px}.tc-next{margin-inline-start:0;max-width:100%}.tst{min-width:0;flex:1 1 calc(33% - 10px);padding:10px 12px}.tc-tools .srch{min-width:0;flex:1 1 100%}}
-@media(max-width:760px){.tc .views{overflow-x:auto;scrollbar-width:none}.tc-stats{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-14px;padding-inline:14px}.tst{flex:none;min-width:96px}.tc-next{flex:none}
+@media(max-width:760px){.tc .views{overflow-x:auto}.tc-stats{flex-wrap:nowrap;overflow-x:auto;margin-inline:-14px;padding-inline:14px}.tst{flex:none;min-width:96px}.tc-next{flex:none}
 .tc .lhead{display:none}.tc .lrow{grid-template-columns:12px minmax(0,1fr) auto;padding:12px}.tc .lrow>:nth-child(3),.tc .lrow>:nth-child(4),.tc .lrow>:nth-child(5),.tc .lrow>:nth-child(7),.tc .lrow>:nth-child(8){display:none}}
 .av.img img{object-fit:cover}
 /* Prepare dialog — more air */
@@ -1487,3 +1487,19 @@ table.sla-t tr.chg td{background:#FFFBEF}table.sla-t tr.chg td:first-child{backg
 .es.sm{padding:18px 12px 20px}.es.sm .es-ill{width:220px;height:132px;transform:scale(.8);margin:-12px 0 -8px}
 .es.sm .es-t{font-size:14.5px}.es.sm .es-p{font-size:12.5px;max-width:340px}
 .panel-b>.es{padding-top:36px}
+
+/* ---------- overflow: content that doesn't fit always gets a visible scrollbar ---------- */
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#C9CEC4;border-radius:8px;border:2px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background:#A9B0A3;border:2px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-corner{background:transparent}
+.rows{overflow-x:auto;overflow-y:hidden}
+.rows>.lrow{min-width:1040px}
+@media(max-width:1200px){.rows>.lrow{min-width:640px}}
+@media(max-width:760px){.tc .rows>.lrow{min-width:0}}
+.lhead{overflow-x:auto}.lhead>.lrow{min-width:1040px}@media(max-width:1200px){.lhead>.lrow{min-width:640px}}
+.side{overflow-y:auto;overflow-x:hidden}
+.rv-nav{overflow-y:auto}
+.rsec,.rkv,.facts,.msg-doc,.bk-at{overflow:auto}
+.cb-pop{overflow:auto}

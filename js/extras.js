@@ -2,20 +2,20 @@
 S.spaces = LS.get('spaces', []);
 const SP_COLORS = ['#517632', '#2A6193', '#6A47D6', '#B25B00', '#0E7A7A', '#C2547A', '#474D43'];
 function spaceMatch(x) { const id = S.f && S.f.space; if (!id || id === 'all') return true; const sp = S.spaces.find(s => s.id === id); return !sp || (sp.types.includes(x.type) && (sp.dept === 'ALL' || x.dept === sp.dept)); }
-function spTasks(sp, ty) { return (role() === 'officer' ? visible() : TASKS).filter(x => x.status !== 'approved' && !x.archived && (sp.dept === 'ALL' || x.dept === sp.dept) && (ty ? x.type === ty : sp.types.includes(x.type))).length; }
+function spTasks(sp, ty) { return (role() === 'officer' ? visible() : TASKS.filter(x => x.dept === me().dept)).filter(x => x.status !== 'approved' && !x.archived && (sp.dept === 'ALL' || x.dept === sp.dept) && (ty ? x.type === ty : sp.types.includes(x.type))).length; }
 function customSpaces(r) {
-  const m = me(), L = S.spaces.filter(x => role() === 'director' || x.owner === S.me || x.dept === 'ALL' || x.dept === m.dept);
+  const m = me(), L = S.spaces.filter(x => x.owner === S.me || x.dept === m.dept);
   return L.map(x => { const on = r.name === 'tasks' && S.f.space === x.id; return `<details open><summary><span class="sq" style="background:${x.color}">${esc(x.name.trim()[0].toUpperCase())}</span><span class="sp-nm">${esc(x.name)}</span><button class="sp-ed" data-editspace="${x.id}" title="${isAr() ? 'تعديل' : 'Edit space'}">${ic('more', 's')}</button></summary><div class="lst">
     <button data-cspace="${x.id}" class="${on && S.f.type === 'all' ? 'on' : ''}">${isAr() ? 'كل المهام' : 'All tasks'}<span class="c">${spTasks(x)}</span></button>${x.types.map(k => `<button data-cspace="${x.id}:${k}" class="${on && S.f.type === k ? 'on' : ''}">${esc(tyl(k))}<span class="c">${spTasks(x, k)}</span></button>`).join('')}</div></details>`; }).join('');
 }
 function spaceChip() { const sp = S.f.space && S.spaces.find(s => s.id === S.f.space); return sp ? `<button class="fbtn on" data-clrspace title="${isAr() ? 'إزالة' : 'Remove'}"><span class="sq-s" style="background:${sp.color}"></span>${esc(sp.name)}${ic('x', 's')}</button>` : ''; }
 function spaceModal(id) {
-  const x = S.spaces.find(s => s.id === id) || { name: '', color: SP_COLORS[2], dept: me().dept === 'ALL' ? 'ALL' : me().dept, types: [], desc: '', vis: 'dept' };
+  const x = S.spaces.find(s => s.id === id) || { name: '', color: SP_COLORS[2], dept: me().dept, types: [], desc: '', vis: 'dept' };
   const types = Object.keys(TYPES);
   modal(`<div class="nt-h"><span class="nt-ic" style="background:${x.color}1a;color:${x.color}" id="spic">${ic('layers', 'l')}</span><div class="grow"><h3>${id ? (isAr() ? 'تعديل المساحة' : 'Edit space') : (isAr() ? 'مساحة جديدة' : 'Create a space')}</h3><p>${isAr() ? 'جمّع أنواع المهام التي يعمل عليها فريقك في مكان واحد' : 'Group the task types a team works on, with its own lists in the sidebar'}</p></div><button class="x" data-close aria-label="Close">${ic('x')}</button></div>
     <div class="modal-b nt-b"><div><label class="lbl req">${isAr() ? 'اسم المساحة' : 'Space name'}</label><input class="in" id="spn" maxlength="40" value="${esc(x.name)}" placeholder="${isAr() ? 'مثال: مشاريع الطاقة المتجددة' : 'e.g. Renewables programme'}" autofocus><div class="nt-err" id="spe"></div></div>
       <div><label class="lbl">${isAr() ? 'اللون' : 'Colour'}</label><div class="sw-row">${SP_COLORS.map(c => `<button type="button" class="sw ${c === x.color ? 'on' : ''}" data-sw="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}</div></div>
-      <div class="nt-2"><div><label class="lbl req">${t('Department')}</label><select class="in" id="spd">${[['ALL', isAr() ? 'كل الإدارات' : 'Both departments'], ['PSD', 'PSD — Project Studies'], ['MSD', 'MSD — Market Studies']].map(o => `<option value="${o[0]}" ${x.dept === o[0] ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select></div>
+      <div class="nt-2"><div><label class="lbl req">${t('Department')}</label><select class="in" id="spd">${[['PSD', 'PSD — Project Studies'], ['MSD', 'MSD — Market Studies']].filter(o => o[0] === me().dept).map(o => `<option value="${o[0]}" ${x.dept === o[0] ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select></div>
       <div><label class="lbl">${isAr() ? 'الظهور' : 'Visible to'}</label><select class="in" id="spv"><option value="dept" ${x.vis === 'dept' ? 'selected' : ''}>${isAr() ? 'الإدارة' : 'Department'}</option><option value="me" ${x.vis === 'me' ? 'selected' : ''}>${isAr() ? 'أنا فقط' : 'Only me'}</option></select></div></div>
       <div><label class="lbl req">${isAr() ? 'القوائم (أنواع المهام)' : 'Lists (task types)'}</label><div class="chips" id="spt">${types.map(k => `<label class="chipc ${x.types.includes(k) ? 'on' : ''}"><input type="checkbox" value="${k}" ${x.types.includes(k) ? 'checked' : ''}>${esc(tyl(k))}</label>`).join('')}</div></div>
       <div><label class="lbl">${isAr() ? 'الوصف' : 'Description'}</label><input class="in" id="spdesc" value="${esc(x.desc || '')}" placeholder="${isAr() ? 'اختياري' : 'Optional'}"></div></div>
@@ -41,8 +41,8 @@ document.addEventListener('click', e => {
 
 /* ---------- Create new task ---------- */
 function newTask() {
-  const tps = Object.keys(TYPES).filter(k => role() === 'director' || TYPES[k].dept === 'ANY' || TYPES[k].dept === me().dept), dDue = ty => { const d = new Date(Date.now() + TYPES[ty].sla * DAY); d.setHours(16, 0, 0, 0); return d.toISOString().slice(0, 16); };
-  const t0 = tps[0], deptOpts = [['PSD', isAr() ? 'PSD — الدراسات الفنية' : 'PSD - Project Studies Department'], ['MSD', isAr() ? 'MSD — الدراسات التسويقية' : 'MSD - Market Studies Department']];
+  const tps = Object.keys(TYPES).filter(k => TYPES[k].dept === 'ANY' || TYPES[k].dept === me().dept), dDue = ty => { const d = new Date(Date.now() + TYPES[ty].sla * DAY); d.setHours(16, 0, 0, 0); return d.toISOString().slice(0, 16); };
+  const t0 = tps[0], deptOpts = [['PSD', isAr() ? 'PSD — الدراسات الفنية' : 'PSD - Project Studies Department'], ['MSD', isAr() ? 'MSD — الدراسات التسويقية' : 'MSD - Market Studies Department']].filter(o => o[0] === me().dept);
   modal(`<div class="nt-h"><span class="nt-ic">${ic('plus', 'l')}</span><div class="grow"><h3>${isAr() ? 'إنشاء مهمة جديدة' : 'Create new task'}</h3><p>${isAr() ? 'ستُنشأ المهمة بحالة: مستلمة' : 'Task will be created with status:'} <b>${isAr() ? '' : 'Received'}</b></p></div><button class="x" data-close aria-label="Close">${ic('x')}</button></div>
     <div class="modal-b nt-b">
       <details class="nt-ai"><summary>${SPARK(14)}<b class="ai-text">${isAr() ? 'املأ النموذج من طلب وارد' : 'Fill from an incoming request'}</b><span class="tiny muted">${isAr() ? 'الصق البريد أو طلب تمكين+' : 'Paste the email or Tamkeen+ request — AI fills the fields'}</span>${ic('down', 's')}</summary>
@@ -59,7 +59,7 @@ function newTask() {
     </div>
     <div class="modal-f"><button class="btn lg" data-close>${esc(t('Cancel'))}</button><button class="btn pri lg" id="ntok">${ic('plus')}${isAr() ? 'إنشاء المهمة' : 'Create task'}</button></div>`, 'nt');
   const syncType = (keepDue) => { const ty = $('#ntt').value, T = TYPES[ty]; if (T.dept !== 'ANY') { $('#ntd').value = T.dept; $('#ntd').disabled = true; } else { $('#ntd').disabled = false; if (me().dept !== 'ALL') $('#ntd').value = me().dept; } if (!keepDue) $('#ntdue').value = dDue(ty); slaHint(); };
-  const slaHint = () => { const ty = TYPES[$('#ntt').value], due = new Date($('#ntdue').value), days = Math.ceil((due - Date.now()) / DAY); $('#ntsla').innerHTML = `${ic('clock', 's')} SLA ${ty.sla} ${isAr() ? 'أيام عمل' : 'business days'}${days < ty.sla ? ` · <span style="color:var(--warn700)">${isAr() ? 'أقصر من مستوى الخدمة' : 'shorter than the SLA'}</span>` : ''}${ty.director ? (isAr() ? ' · اعتماد المديرة' : ' · Director sign-off') : ''}`; };
+  const slaHint = () => { const ty = TYPES[$('#ntt').value], due = new Date($('#ntdue').value), days = Math.ceil((due - Date.now()) / DAY); $('#ntsla').innerHTML = `${ic('clock', 's')} SLA ${ty.sla} ${isAr() ? 'أيام عمل' : 'business days'}${days < ty.sla ? ` · <span style="color:var(--warn700)">${isAr() ? 'أقصر من مستوى الخدمة' : 'shorter than the SLA'}</span>` : ''}${ty.director ? (isAr() ? ' · اعتماد مدير الإدارة' : ' · Director sign-off') : ''}`; };
   $$('#ntti,#ntde').forEach(el => el.addEventListener('input', () => { el.classList.remove('bad'); const er = $(`[data-err="${el.id}"]`); if (er) er.textContent = ''; }));
   $('#ntt').onchange = () => syncType(); $('#ntdue').onchange = slaHint; syncType();
   const ti = $('#ntti'); ti.oninput = () => { $('#ntcnt').textContent = ti.value.length + '/150'; };

@@ -39,7 +39,7 @@ function shell() {
   const nav = [['home', 'home', 'Home'], ['tasks', 'tasks', 'Task Center', myN], ['library', 'lib', 'Library'], ['reports', 'chart', 'Reports']];
   if (role() !== 'officer') nav.push(['team', 'users', 'Team & workload']);
   if (['dm', 'director'].includes(role())) nav.push(['settings', 'gear', 'Settings']);
-  const spaces = ['MSD', 'PSD'].filter(d => role() === 'director' || m.dept === d || role() === 'officer' && m.dept === d);
+  const spaces = ['MSD', 'PSD'].filter(d => m.dept === d);
   const sp = spaces.map(d => {
     const types = Object.keys(TYPES).filter(k => TYPES[k].dept === d || TYPES[k].dept === 'ANY');
     return `<details open><summary><span class="sq" style="background:${d === 'PSD' ? '#2A6193' : '#517632'}">${d[0]}</span>${esc(d === 'PSD' ? (isAr() ? 'الدراسات الفنية' : 'Project Studies') : (isAr() ? 'الدراسات التسويقية' : 'Market Studies'))}</summary><div class="lst">${types.map(k => { const n = (role() === 'officer' ? visible() : TASKS).filter(x => x.dept === d && x.type === k && x.status !== 'approved').length; return n ? `<button data-space="${d}:${k}" class="${r.name === 'tasks' && S.f.dept === d && S.f.type === k ? 'on' : ''}">${esc(tyl(k))}<span class="c">${n}</span></button>` : ''; }).join('')}</div></details>`;
@@ -161,7 +161,7 @@ function tcPage() {
   const fn = ['dept', 'type', 'prio'].filter(k => S.f[k] !== 'all').length;
   const flab = { dept: k => k, type: tyl, prio: k => isAr() ? I18N.ar[k] : PRL[k] };
   const chips = ['dept', 'type', 'prio'].filter(k => S.f[k] !== 'all').map(k => `<button class="fchip" data-fset="${k}:all">${esc(flab[k](S.f[k]))}${ic('x', 's')}</button>`).join('');
-  const sub = role() === 'officer' ? `${base.length} ${isAr() ? 'مهام مفتوحة مسندة إليك' : 'open tasks assigned to you'}` : `${base.length} ${isAr() ? 'مهمة مفتوحة' : 'open tasks'} · ${esc(role() === 'director' ? (isAr() ? 'كل الإدارات' : 'All departments') : me().dept)}`;
+  const sub = role() === 'officer' ? `${base.length} ${isAr() ? 'مهام مفتوحة مسندة إليك' : 'open tasks assigned to you'}` : `${base.length} ${isAr() ? 'مهمة مفتوحة' : 'open tasks'} · ${esc(me().dept)}`;
   return `<div class="page tc"><div class="tc-top"><div><h1>${esc(t('Task Center'))}</h1><p>${sub}</p></div>
     <div class="tc-cta"><button class="btn quiet-ai" data-plan>${SPARK(14)}${role() === 'officer' ? (isAr() ? 'خطط يومي' : 'Plan my day') : (isAr() ? 'اقترح إعادة توزيع' : 'Suggest rebalancing')}</button><button class="btn pri lg" data-newtask>${ic('plus')}${esc(t('New task'))}</button></div></div>
     <div class="tc-stats">${stats.map(x => `<button class="tst ${x[3]} ${x[4] ? 'on' : ''}" data-tst="${x[0]}"><b>${x[2]}</b><span>${esc(x[1])}</span></button>`).join('')}
@@ -176,8 +176,8 @@ function tcPage() {
 }
 function filtersPop(b) {
   const sec = (k, lab, opts) => `<div class="fp-s"><div class="fp-l">${esc(lab)}</div><div class="fp-o">${opts.map(o => `<button class="fchip2 ${S.f[k] === o[0] ? 'on' : ''}" data-fp="${k}:${o[0]}">${esc(o[1])}</button>`).join('')}</div></div>`;
-  const p = pop(b, `<div class="fp">${role() === 'director' ? sec('dept', t('Department'), [['all', isAr() ? 'الكل' : 'All'], ['MSD', 'MSD'], ['PSD', 'PSD']]) : ''}
-    ${sec('type', t('Type'), [['all', isAr() ? 'الكل' : 'All'], ...Object.keys(TYPES).filter(k => role() === 'director' || TYPES[k].dept === me().dept || TYPES[k].dept === 'ANY').map(x => [x, tyl(x)])])}
+  const p = pop(b, `<div class="fp">
+    ${sec('type', t('Type'), [['all', isAr() ? 'الكل' : 'All'], ...Object.keys(TYPES).filter(k => TYPES[k].dept === me().dept || TYPES[k].dept === 'ANY').map(x => [x, tyl(x)])])}
     ${sec('prio', t('Priority'), [['all', isAr() ? 'الكل' : 'All'], ...['critical', 'high', 'medium', 'low'].map(x => [x, isAr() ? I18N.ar[x] : PRL[x]])])}
     <div class="fp-f"><button class="btn ghost sm" data-fp="reset:all">${isAr() ? 'إعادة تعيين' : 'Reset'}</button><button class="btn pri sm" data-close-pop>${isAr() ? 'تم' : 'Done'}</button></div></div>`, 340);
   p.addEventListener('click', e => {
@@ -264,7 +264,7 @@ function calView(L) {
     <div class="cal">${wd.map(d => `<div class="dh">${esc(d)}</div>`).join('')}${cells.map(d => { const E = L.filter(x => new Date(x.due).toDateString() === d.toDateString()); return `<div class="dc ${d.getMonth() !== m ? 'out' : ''} ${d.toDateString() === today ? 'today' : ''}"><span class="dn">${d.getDate()}</span>${E.slice(0, 3).map(x => `<div class="ev" data-id="${x.id}" style="background:${col[x.status]}" title="${esc(ttl(x))}">${TYPES[x.type].short} · ${esc(cn(x))}</div>`).join('')}${E.length > 3 ? `<span class="tiny muted">+${E.length - 3}</span>` : ''}</div>`; }).join('')}</div>`;
 }
 function wlView() {
-  const dept = role() === 'director' ? ['MSD', 'PSD'] : [me().dept];
+  const dept = [me().dept];
   const off = Object.keys(PEOPLE).filter(id => PEOPLE[id].role === 'officer' && dept.includes(PEOPLE[id].dept));
   const colr = x => ({ ok: '#3FA76A', risk: '#E0A100', late: '#DD3822', pause: '#AEB4A8', done: '#AEB4A8' }[slaOf(x).c]);
   return `<div class="card">${off.map(id => { const A = TASKS.filter(x => x.officer === id && x.stage === 3), R = TASKS.filter(x => x.officer === id && x.stage >= 4 && x.stage <= 6); const load = A.length / PEOPLE[id].cap; const lv = PEOPLE[id].leave;

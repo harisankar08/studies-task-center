@@ -16,7 +16,7 @@ const nPpl = n => role() === 'dm' ? L2(n === 1 ? '1 team lead' : n + ' team lead
 const nTasks = n => isAr() ? (n === 1 ? 'مهمة واحدة' : n === 2 ? 'مهمتان' : n + (n <= 10 ? ' مهام' : ' مهمة')) : n + ' task' + (n === 1 ? '' : 's');
 
 /* ---------- eligibility: '' = applies, otherwise the reason it is skipped ---------- */
-const bkStageWhy = tk => ({ 1: L2('Waiting for DM triage', 'بانتظار فرز مدير القسم'), 4: L2('In TL review', 'قيد مراجعة قائد الفريق'), 5: L2('In DM approval', 'بانتظار اعتماد مدير القسم'), 6: L2('In Director sign-off', 'بانتظار اعتماد المديرة') })[tk.stage] || '';
+const bkStageWhy = tk => ({ 1: L2('Waiting for DM triage', 'بانتظار فرز مدير القسم'), 4: L2('In TL review', 'قيد مراجعة قائد الفريق'), 5: L2('In DM approval', 'بانتظار اعتماد مدير القسم'), 6: L2('In Director sign-off', 'بانتظار اعتماد مدير الإدارة') })[tk.stage] || '';
 function bkScope(tk) {
   if (tk.status === 'approved') return L2('Already approved', 'معتمدة مسبقاً');
   if (role() === 'dm') return tk.dept === me().dept ? '' : L2('Other department', 'إدارة أخرى');

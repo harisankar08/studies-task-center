@@ -65,8 +65,8 @@ function rerenderPanel(tk, ctx) { if (ctx === 'word') { const p = $('.w-side .pa
 function panelHead(title, ai) { return `<div class="panel-h">${ai ? SPARK(18) : ''}<h3 class="${ai ? 'ai-text' : ''}">${esc(title)}</h3>${S.ai && ai ? '<span class="ai-tag">LIVE</span>' : ''}</div>`; }
 
 /* ---------- detail page ---------- */
-const stepWho = tk => ({ system: 'system', dm: tk.dm, tl: tk.tl || tk.tlPlanned, officer: tk.officer, director: 'u-sara' });
-const roleLbl = w => ({ system: 'Tamkeen+', dm: isAr() ? 'مدير القسم' : 'Division Manager', tl: isAr() ? 'قائد الفريق' : 'Team Lead', officer: isAr() ? 'الأخصائي' : 'Officer', director: isAr() ? 'المديرة' : 'Director' }[w]);
+const stepWho = tk => ({ system: 'system', dm: tk.dm, tl: tk.tl || tk.tlPlanned, officer: tk.officer, director: dirOf(tk.dept) });
+const roleLbl = w => ({ system: 'Tamkeen+', dm: isAr() ? 'مدير القسم' : 'Division Manager', tl: isAr() ? 'قائد الفريق' : 'Team Lead', officer: isAr() ? 'الأخصائي' : 'Officer', director: isAr() ? 'مدير الإدارة' : 'Director' }[w]);
 function stepSla(tk, s) { return s.sla == null ? tk.slaDays - 4 - (tk.director ? 2 : 0) : s.sla; }
 /* slim tracker under the title: where the task is, who has it, how long is left */
 function stageTracker(tk) {
@@ -219,7 +219,7 @@ function submitModal(tk) {
   $('#oksb').onclick = () => { closeModal(); act(tk, 'submit'); toast(isAr() ? 'أُرسلت للمراجعة' : 'Submitted for review'); };
 }
 function approveModal(tk) {
-  const next = tk.stage === 4 ? nm(tk.dm) : tk.stage === 5 && tk.director ? nm('u-sara') : null;
+  const next = tk.stage === 4 ? nm(tk.dm) : tk.stage === 5 && tk.director ? nm(dirOf(tk.dept)) : null;
   modal(`${mh(t('Approve'))}<div class="modal-b"><p style="margin-top:0">${next ? (isAr() ? 'ستنتقل المهمة إلى ' : 'This moves the task to ') + '<b>' + esc(next) + '</b>' + (isAr() ? ' للاعتماد التالي.' : ' for the next approval.') : (isAr() ? 'هذا هو الاعتماد الأخير: سيُقفل التقرير ويُنشر في تمكين+ ومكتبة التقارير.' : 'This is the final approval: the report locks and is published to Tamkeen+ and the reports library.')}</p><label class="lbl">${isAr() ? 'ملاحظة (اختياري)' : 'Note (optional)'}</label><textarea class="in" id="apn"></textarea></div><div class="modal-f"><button class="btn" data-close>${esc(t('Cancel'))}</button><button class="btn pri" id="okap">${ic('check')}${esc(t('Approve'))}</button></div>`);
   $('#okap').onclick = () => { const n = $('#apn').value.trim(); closeModal(); if (n) tk.comments.push({ by: S.me, at: nowISO(), text: n, kind: 'comment' }); act(tk, 'approve'); toast(isAr() ? 'تم الاعتماد' : 'Approved'); };
 }

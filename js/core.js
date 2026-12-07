@@ -66,9 +66,11 @@ const tyl = ty => isAr() ? TYPES[ty].ar : TYPES[ty].en;
 const cn = tk => isAr() ? CLIENTS[tk.client].ar : CLIENTS[tk.client].en;
 const ttl = tk => tk.title || tyl(tk.type) + ' — ' + cn(tk);
 const steps = tk => STEPS.map((s, i) => ({ ...s, i, skip: s.k === 'director' && !tk.director }));
+const DIRECTOR = { PSD: 'u-sara', MSD: 'u-mansour' };
+const dirOf = d => DIRECTOR[d] || 'u-sara';
 function owner(tk) {
   if (tk.status === 'approved') return null;
-  return [null, tk.dm, tk.tl || tk.tlPlanned, tk.officer, tk.tl || tk.tlPlanned, tk.dm, 'u-sara', null][tk.stage];
+  return [null, tk.dm, tk.tl || tk.tlPlanned, tk.officer, tk.tl || tk.tlPlanned, tk.dm, dirOf(tk.dept), null][tk.stage];
 }
 const canAct = tk => owner(tk) === S.me;
 function slaOf(tk) {
@@ -95,7 +97,7 @@ const stl = s => isAr() ? I18N.ar[s] : STL[s];
 const vst = tk => tk.status === 'received' || tk.stage === 1 ? 'new' : tk.status === 'assigned' ? (tk.stage === 2 ? 'allocate' : 'notstarted') : tk.status === 'review' ? (tk.stage === 4 ? 'tlreview' : tk.stage === 5 ? 'dmapproval' : 'dirsignoff') : tk.status;
 const VSTATUS = ['new', 'allocate', 'notstarted', 'inprogress', 'draft', 'onhold', 'returned', 'tlreview', 'dmapproval', 'dirsignoff', 'approved'];
 Object.assign(STL, { new: 'New', allocate: 'To allocate', notstarted: 'Not started', tlreview: 'TL review', dmapproval: 'DM approval', dirsignoff: 'Director sign-off' });
-Object.assign(I18N.ar, { new: 'جديدة', allocate: 'بانتظار الإسناد', notstarted: 'لم تبدأ', tlreview: 'مراجعة قائد الفريق', dmapproval: 'اعتماد مدير القسم', dirsignoff: 'اعتماد المديرة', returned: 'مطلوب تعديلات' });
+Object.assign(I18N.ar, { new: 'جديدة', allocate: 'بانتظار الإسناد', notstarted: 'لم تبدأ', tlreview: 'مراجعة قائد الفريق', dmapproval: 'اعتماد مدير القسم', dirsignoff: 'اعتماد مدير الإدارة', returned: 'مطلوب تعديلات' });
 const pill = s => { const k = typeof s === 'object' ? vst(s) : s; return `<span class="pill st-${k}"><span class="d"></span>${esc(stl(k))}</span>`; };
 const PRL = { critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low' };
 const prio = p => `<span class="prio p-${p}">${ic('flag')}${esc(isAr() ? I18N.ar[p] : PRL[p])}</span>`;
@@ -106,7 +108,7 @@ const urg = tk => { if (tk.status === 'approved') return 999; const s = slaOf(tk
 function visible() {
   const r = role(), d = me().dept;
   if (r === 'officer') return TASKS.filter(x => !x.archived && (x.officer === S.me || owner(x) === S.me));
-  let L = TASKS.filter(x => !x.archived && (r === 'director' || x.dept === d));
+  let L = TASKS.filter(x => !x.archived && x.dept === d);
   if (S.mine) L = L.filter(x => owner(x) === S.me);
   return L;
 }

@@ -2,14 +2,14 @@
    a catalogue grouped by audience, and a report page with filters, KPI tiles, charts, a grouped table and CSV export.
    Data = 12 months of generated history + the live tasks. Scoped by role (officer → own, TL/DM → department, Director → all). */
 
-const RP_STAGES = [['Triage', 'الفرز'], ['Assign officer', 'إسناد الأخصائي'], ['Prepare report', 'إعداد التقرير'], ['TL review', 'مراجعة القائد'], ['DM approval', 'اعتماد المدير'], ['Director sign-off', 'اعتماد المديرة']];
+const RP_STAGES = [['Triage', 'الفرز'], ['Assign officer', 'إسناد الأخصائي'], ['Prepare report', 'إعداد التقرير'], ['TL review', 'مراجعة القائد'], ['DM approval', 'اعتماد المدير'], ['Director sign-off', 'اعتماد مدير الإدارة']];
 const RP_PAUSE = ['Client information', 'Dependent report', 'Site visit', 'RM clarification'];
 const RP_GROUPS = {
-  A: { en: 'Executive & performance', ar: 'التقارير التنفيذية والأداء', who: 'Director, Division Managers', whoAr: 'المديرة، مدراء الأقسام', color: '#2A6193', soft: '#EEF4FB', tag: ['Executive', 'تنفيذي'] },
+  A: { en: 'Executive & performance', ar: 'التقارير التنفيذية والأداء', who: 'Director, Division Managers', whoAr: 'مدير الإدارة، مدراء الأقسام', color: '#2A6193', soft: '#EEF4FB', tag: ['Executive', 'تنفيذي'] },
   B: { en: 'Workload & productivity', ar: 'عبء العمل والإنتاجية', who: 'Team Leads, Division Managers', whoAr: 'قادة الفرق، مدراء الأقسام', color: '#517632', soft: '#EEF5E8' },
   C: { en: 'Workflow & approvals', ar: 'سير العمل والاعتمادات', who: 'Division Managers, Process owners', whoAr: 'مدراء الأقسام، ملاك العملية', color: '#B25B00', soft: '#FFF3E6', tag: ['Bottleneck finder', 'كاشف الاختناقات'] },
   D: { en: 'Report output & quality', ar: 'مخرجات التقارير وجودتها', who: 'Team Leads, Quality reviewers', whoAr: 'قادة الفرق، مراجعو الجودة', color: '#6A47D6', soft: '#F1EEFB' },
-  E: { en: 'Clients & portfolio', ar: 'العملاء والمحفظة', who: 'Director, Credit & Relationship Managers', whoAr: 'المديرة، الائتمان ومدراء العلاقات', color: '#0E7A7A', soft: '#E6F4F4' },
+  E: { en: 'Clients & portfolio', ar: 'العملاء والمحفظة', who: 'Director, Credit & Relationship Managers', whoAr: 'مدير الإدارة، الائتمان ومدراء العلاقات', color: '#0E7A7A', soft: '#E6F4F4' },
 };
 
 /* ---------- data ---------- */
@@ -37,7 +37,7 @@ function rpData() {
 }
 function rpScope() {
   const ro = role(), d = me().dept;
-  return rpData().filter(x => ro === 'director' || (ro === 'officer' ? x.officer === S.me : x.dept === d));
+  return rpData().filter(x => (ro === 'officer' ? x.officer === S.me : x.dept === d));
 }
 
 /* ---------- helpers ---------- */
@@ -177,7 +177,7 @@ function repDetail(id) {
   const D = S.rpDrill && S.rpDrill.r === id ? S.rpDrill : null, G = RP_GROUPS[R.g], F = rpF(), a = rpFiltered(R), cmp = F.cmp === 'prev' && R.dk && F.per !== 'all', b = cmp ? rpFiltered(R, true) : null, ro = role(), all = rpScope();
   const types = [...new Set(all.map(x => x.type))], offs = rpOffs(all), views = (LS.get('rpviews', {})[R.id] || []);
   const sel = (k, lab, opts, dis) => `<label class="rpx-sel ${F[k] !== opts[0][0] ? 'set' : ''} ${dis ? 'dis' : ''}"><span>${esc(lab)}</span><select data-rpf="${k}" ${dis ? 'disabled' : ''}>${opts.map(o => `<option value="${o[0]}" ${F[k] === o[0] ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select>${ic('down', 's')}</label>`;
-  const scopeLbl = ro === 'director' ? (isAr() ? 'المديرة — كل الإدارات' : 'Director — all departments') : ro === 'officer' ? (isAr() ? 'أخصائي — مهامي فقط' : 'Officer — my tasks only') : (ro === 'dm' ? 'Division Manager' : 'Team Lead') + ' — ' + me().dept;
+  const scopeLbl = ro === 'director' ? (isAr() ? 'المدير — ' : 'Director — ') + me().dept : ro === 'officer' ? (isAr() ? 'أخصائي — مهامي فقط' : 'Officer — my tasks only') : (ro === 'dm' ? 'Division Manager' : 'Team Lead') + ' — ' + me().dept;
   /* table */
   const tb = R.table, m = rpGroupBy(tb.src ? tb.src(a) : a, tb.by); let rows = [...m].map(([k, v]) => [tb.lbl ? tb.lbl(k) : k, tb.cols.map(c => c[1](v)), v]);
   const sk = S.rpSort && S.rpSort.r === R.id ? S.rpSort : { c: tb.order ? -1 : 0, d: -1 };
@@ -194,7 +194,7 @@ function repDetail(id) {
     <div class="rpd-scope"><span>${ic('lock', 's')} ${isAr() ? 'العرض بصفة' : 'Viewing as'} <b class="rpd-pill">${esc(scopeLbl)}</b></span><span class="muted tiny">${isAr() ? 'الوصول' : 'Access'}: ${esc(isAr() ? RP_GROUPS[R.g].whoAr : RP_GROUPS[R.g].who)}</span><span class="grow"></span>
       <span class="muted tiny">${isAr() ? 'العرض المحفوظ' : 'Saved view'}</span><select class="rpd-view" data-rpview="${R.id}"><option value="">${isAr() ? 'العرض الافتراضي' : 'Default view'}</option>${views.map((v, i) => `<option value="${i}" ${S.rpViewSel === R.id + ':' + i ? 'selected' : ''}>${esc(v.n)}</option>`).join('')}</select><button class="btn sm" data-rpsave="${R.id}">${ic('plus', 's')}${isAr() ? 'حفظ العرض' : 'Save view'}</button></div>
     <div class="card rpd-filt">${sel('per', isAr() ? 'الفترة' : 'Period', [['12m', isAr() ? 'آخر 12 شهراً' : 'Last 12 months'], ['90d', isAr() ? 'آخر 90 يوماً' : 'Last 90 days'], ['30d', isAr() ? 'آخر 30 يوماً' : 'Last 30 days'], ['all', isAr() ? 'كل الأوقات' : 'All time']], !R.dk)}
-      ${ro === 'director' ? sel('dept', t('Department'), [['all', isAr() ? 'كل الإدارات' : 'All departments'], ['PSD', 'PSD — Project Studies'], ['MSD', 'MSD — Market Studies']]) : ''}
+      
       ${sel('type', isAr() ? 'نوع التقرير' : 'Report type', [['all', isAr() ? 'كل الأنواع' : 'All types'], ...types.map(k => [k, tyl(k)])])}
       ${ro !== 'officer' && !R.noOfficer ? sel('off', isAr() ? 'الأخصائي' : 'Officer', [['all', isAr() ? 'كل الأخصائيين' : 'All officers'], ...offs.map(o => [o, rpOff(o)])]) : ''}
       ${sel('st', t('Status'), [['all', isAr() ? 'كل الحالات' : 'All statuses'], ['open', isAr() ? 'مفتوحة' : 'Open'], ['done', isAr() ? 'منجزة' : 'Completed']])}

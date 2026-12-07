@@ -38,7 +38,7 @@ function shell() {
   document.documentElement.dir = isAr() ? 'rtl' : 'ltr'; document.documentElement.lang = S.lang;
   const nav = [['home', 'home', 'Home'], ['tasks', 'tasks', 'Task Center', myN], ['library', 'lib', 'Library'], ['reports', 'chart', 'Reports']];
   if (role() !== 'officer') nav.push(['team', 'users', 'Team & workload']);
-  nav.push(['settings', 'gear', 'Settings']);
+  if (['dm', 'director'].includes(role())) nav.push(['settings', 'gear', 'Settings']);
   const spaces = ['MSD', 'PSD'].filter(d => role() === 'director' || m.dept === d || role() === 'officer' && m.dept === d);
   const sp = spaces.map(d => {
     const types = Object.keys(TYPES).filter(k => TYPES[k].dept === d || TYPES[k].dept === 'ANY');
@@ -54,7 +54,7 @@ function shell() {
   </header>
   <div class="shell"><aside class="side ${S.side ? '' : 'min'}">
     <div class="top"><button class="collapse" data-collapse aria-label="Toggle sidebar">${ic('sidebar')}</button></div>
-    <nav class="nav">${nav.map(n => `<button data-go="${n[0]}" class="${r.name === n[0] || (n[0] === 'tasks' && r.name === 'task') || (n[0] === 'library' && r.name === 'lib') || (n[0] === 'reports' && (r.name === 'rep' || r.name === 'analytics')) ? 'on' : ''}">${ic(n[1])}<span>${esc(t(n[2]))}</span>${n[3] ? `<span class="cnt">${n[3]}</span>` : ''}</button>`).join('')}</nav>
+    <nav class="nav">${nav.map(n => `<button data-go="${n[0]}" class="${r.name === n[0] || (n[0] === 'tasks' && r.name === 'task') || (n[0] === 'library' && r.name === 'lib') || (n[0] === 'reports' && (r.name === 'rep' || r.name === 'analytics')) || (n[0] === 'settings' && r.name.startsWith('settings')) ? 'on' : ''}">${ic(n[1])}<span>${esc(t(n[2]))}</span>${n[3] ? `<span class="cnt">${n[3]}</span>` : ''}</button>`).join('')}</nav>
     <div class="sec-t">${isAr() ? 'المساحات' : 'Spaces'}<button class="sec-add" data-newspace title="${isAr() ? 'مساحة جديدة' : 'New space'}" aria-label="New space">${ic('plus', 's')}</button></div><div class="space">${sp}${customSpaces(r)}</div>
   </aside><main class="main" id="main"></main></div>`;
 }
@@ -68,7 +68,7 @@ function render() {
     else if (r.name === 'word' && byId(r.id)) { main.innerHTML = detailHome(); document.body.insertAdjacentHTML('beforeend', wordPage(byId(r.id))); }
     else if (r.name === 'lib') main.innerHTML = reportPage(r.id);
     else if (r.name === 'rep') main.innerHTML = repDetail(r.id);
-    else main.innerHTML = ({ home: dashPage, tasks: tcPage, library: libPage, reports: repCatalog, analytics: repCatalog, team: teamPage, settings: setPage }[r.name] || dashPage)();
+    else main.innerHTML = ({ home: dashPage, tasks: tcPage, library: libPage, reports: repCatalog, analytics: repCatalog, team: teamPage, settings: setPage, 'settings-sla': () => slaPage() }[r.name] || dashPage)();
   } catch (e) { console.error(e); main.innerHTML = `<div class="page"><div class="banner err">${ic('alert')}<span class="t">Something went wrong rendering this view: ${esc(e.message)}</span><button class="btn" data-go="home">Home</button></div></div>`; }
   after(r);
   if ($('.main') && r.name !== 'task') $('.main').scrollTop = y;
@@ -172,7 +172,7 @@ function tcPage() {
       <button class="fbtn2 ${fn ? 'on' : ''}" data-filters>${ic('filter', 's')}${isAr() ? 'تصفية' : 'Filters'}${fn ? `<span class="n">${fn}</span>` : ''}</button>${spaceChip()}${chips}
       <span class="grow"></span>
       ${S.view === 'list' ? `<span class="glab">${esc(t('Group by'))}</span><div class="seg sm">${[['status', t('Status')], ['owner', isAr() ? 'المسؤول' : 'Owner']].map(g => `<button data-fset="group:${g[0]}" class="${S.group === g[0] ? 'on' : ''}">${esc(g[1])}</button>`).join('')}</div>` : ''}</div>
-    ${L.length || S.view === 'workload' ? body(L) : `<div class="card empty">${ic('inbox', 'l')}<p><b>${isAr() ? 'لا توجد مهام مطابقة' : 'No tasks match'}</b><br>${isAr() ? 'جرّب عرض كل المهام أو مسح عوامل التصفية.' : 'Try "All visible" or clear the filters.'}</p><button class="btn" data-clear>${isAr() ? 'مسح التصفية' : 'Clear filters'}</button></div>`}</div>`;
+    ${L.length || S.view === 'workload' ? body(L) : `<div class="card">${emptyState({ icon: 'inbox', orbit: ['filter', 'search', 'tasks', 'users', 'clock', 'flag'], title: L3('No tasks match', 'لا توجد مهام مطابقة'), text: role() === 'officer' ? L3('Nothing fits the current search and filters. Your Team Lead assigns tasks to you; new ones also appear on Home.', 'لا شيء يطابق البحث وعوامل التصفية. يسند إليك قائد الفريق المهام، وتظهر الجديدة أيضاً في الرئيسية.') : L3('Nothing fits the current search and filters. Clear them, or switch to All visible to see your whole department’s queue.', 'لا شيء يطابق البحث وعوامل التصفية. امسحها أو اختر «كل المهام» لرؤية قائمة إدارتك كاملة.'), ctas: [{ label: L3('Clear filters', 'مسح التصفية'), icon: 'x', kind: 'pri', attrs: 'data-clear' }, ...(role() !== 'officer' && S.mine ? [{ label: L3('All visible', 'كل المهام'), attrs: 'data-mine="0"' }] : [])] })}</div>`}</div>`;
 }
 function filtersPop(b) {
   const sec = (k, lab, opts) => `<div class="fp-s"><div class="fp-l">${esc(lab)}</div><div class="fp-o">${opts.map(o => `<button class="fchip2 ${S.f[k] === o[0] ? 'on' : ''}" data-fp="${k}:${o[0]}">${esc(o[1])}</button>`).join('')}</div></div>`;
@@ -202,7 +202,7 @@ function listView(L) {
   const ks = Object.keys(groups).sort((a, b) => order ? order.indexOf(a) - order.indexOf(b) : S.group === 'owner' ? (b === S.me) - (a === S.me) || nm(a).localeCompare(nm(b)) : a.localeCompare(b));
   const lab = k => S.group === 'status' ? pill(k) : S.group === 'type' ? `<b>${esc(tyl(k))}</b>` : S.group === 'owner' ? `${av(k === 'none' ? null : k, 'sm')}<b>${esc(k === 'none' ? (isAr() ? 'غير مسند' : 'Unassigned') : nm(k))}</b>${PEOPLE[k] ? `<span class="tiny muted">${esc(ptitle(k))}</span>` : ''}` : S.group === 'priority' ? prio(k) : `<span class="tchip dept-${k}">${k}</span>`;
   const hd = `<div class="lrow hd"><span></span><span>${isAr() ? 'المهمة' : 'Task'}</span><span class="c-type">${t('Type')}</span><span>${isAr() ? 'المسؤول الحالي' : 'Current owner'}</span><span>${t('Due')}</span><span>${t('SLA')}</span><span class="c-prio">${t('Priority')}</span><span class="c-prog">${t('Stage')}</span></div>`;
-  return (ks.length ? `<div class="lhead">${hd}</div>` : `<div class="card empty">${isAr() ? 'لا توجد مهام مطابقة' : 'No tasks match these filters'}</div>`) + ks.map(k => `<div class="grp ${S.closedGroups[k] ? 'closed' : ''}"><div class="grp-h" data-grp="${esc(k)}">${ic('down', 'chev')}${lab(k)}<span class="cnt">${groups[k].length}</span></div><div class="rows">${groups[k].map(lrow).join('')}${role() === 'dm' || role() === 'director' ? `<div class="addrow" data-newtask>${ic('plus', 's')}${esc(t('New task'))}</div>` : ''}</div></div>`).join('');
+  return (ks.length ? `<div class="lhead">${hd}</div>` : `<div class="card">${emptyState({ icon: 'inbox', orbit: ['filter', 'search', 'tasks', 'clock'], title: L3('No tasks match', 'لا توجد مهام مطابقة'), text: L3('Nothing fits these filters. Clear them to see the full list again.', 'لا شيء يطابق عوامل التصفية. امسحها لرؤية القائمة كاملة.'), ctas: [{ label: L3('Clear filters', 'مسح التصفية'), icon: 'x', kind: 'pri', attrs: 'data-clear' }] })}</div>`) + ks.map(k => `<div class="grp ${S.closedGroups[k] ? 'closed' : ''}"><div class="grp-h" data-grp="${esc(k)}">${ic('down', 'chev')}${lab(k)}<span class="cnt">${groups[k].length}</span></div><div class="rows">${groups[k].map(lrow).join('')}${role() === 'dm' || role() === 'director' ? `<div class="addrow" data-newtask>${ic('plus', 's')}${esc(t('New task'))}</div>` : ''}</div></div>`).join('');
 }
 function kcard(tk) {
   const o = owner(tk) || tk.officer;
@@ -282,7 +282,7 @@ function cmdk() {
     const q = inp.value.trim().toLowerCase();
     const T = (role() === 'officer' ? visible() : TASKS).filter(x => !q || (x.id + ' ' + ttl(x) + ' ' + CLIENTS[x.client].en + ' ' + CLIENTS[x.client].sector).toLowerCase().includes(q)).slice(0, 6);
     const R = LIB.filter(x => q && (x.title + ' ' + x.type + ' ' + x.sector).toLowerCase().includes(q)).slice(0, 4);
-    const Pg = [['home', 'Home'], ['tasks', 'Task Center'], ['library', 'Library'], ['reports', 'Reports'], ['team', 'Team & workload'], ['settings', 'Settings']].filter(p => !q || t(p[1]).toLowerCase().includes(q) || p[1].toLowerCase().includes(q));
+    const Pg = [['home', 'Home'], ['tasks', 'Task Center'], ['library', 'Library'], ['reports', 'Reports'], ['team', 'Team & workload'], ['settings', 'Settings']].filter(p => (p[0] !== 'settings' || ['dm', 'director'].includes(role())) && (p[0] !== 'team' || role() !== 'officer')).filter(p => !q || t(p[1]).toLowerCase().includes(q) || p[1].toLowerCase().includes(q));
     const items = [];
     if (q) items.push({ g: 'AI', h: `<span class="it" data-k="ai">${SPARK(16)}<span>${isAr() ? 'اسأل الذكاء الاصطناعي:' : 'Ask AI:'} <b>${esc(inp.value)}</b></span></span>` });
     T.forEach(x => items.push({ g: isAr() ? 'المهام' : 'Tasks', h: `<span class="it" data-k="t:${x.id}">${tchip(x)}<span class="grow">${esc(ttl(x))}<div class="tiny muted">${x.id} · ${esc(stageName(x))}</div></span>${slaChip(x)}</span>` }));

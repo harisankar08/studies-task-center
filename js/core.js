@@ -134,7 +134,7 @@ function act(tk, a, p = {}) {
       else { tk.stepDates[tk.stage] = n; tk.stage = 7; tk.status = 'approved'; tk.version = 'v1.0'; tk.stepDates[7] = n; log(tk, 'Approved — final record locked, published to Tamkeen+ and the report library'); }
       notify(tk.id + (tk.status === 'approved' ? ' approved and published' : ' approved — moved to next approver'), tk.id); break;
     case 'changes': tk.stage = 3; tk.status = 'returned'; tk.returned++; tk.progress = 85; tk.comments.push({ by: S.me, at: n, text: p.text, kind: 'return' }); log(tk, 'Requested changes: ' + p.text); notify(tk.id + ' returned with comments', tk.id); break;
-    case 'pause': tk.status = 'onhold'; tk.hold = p.reason; tk.comments.push({ by: S.me, at: n, text: 'SLA paused — ' + p.reason + (p.note ? ': ' + p.note : ''), kind: 'qa' }); log(tk, 'SLA paused — ' + p.reason); break;
+    case 'pause': tk.status = 'onhold'; tk.hold = p.reason; log(tk, 'SLA paused — ' + p.reason + (p.note ? ': ' + p.note : '')); break;
     case 'resume': tk.status = 'inprogress'; tk.hold = null; tk.due = new Date(new Date(tk.due).getTime() + DAY).toISOString(); log(tk, 'SLA resumed (due date extended by paused time)'); break;
     case 'archive': tk.archived = true; log(tk, 'Archived'); break;
   }

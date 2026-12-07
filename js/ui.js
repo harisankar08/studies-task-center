@@ -68,7 +68,7 @@ function render() {
     else if (r.name === 'word' && byId(r.id)) { main.innerHTML = detailHome(); document.body.insertAdjacentHTML('beforeend', wordPage(byId(r.id))); }
     else if (r.name === 'lib') main.innerHTML = reportPage(r.id);
     else if (r.name === 'rep') main.innerHTML = repDetail(r.id);
-    else main.innerHTML = ({ home: dashPage, tasks: tcPage, library: libPage, reports: repCatalog, analytics: repCatalog, team: teamPage, settings: setPage, 'settings-sla': () => slaPage() }[r.name] || dashPage)();
+    else main.innerHTML = ({ home: dashPage, tasks: tcPage, library: libPage, reports: repCatalog, analytics: repCatalog, team: teamPage, settings: setPage, 'settings-sla': () => slaPage(), pspace: () => pspPage(), tasktype: () => ttPage(), 'settings-types': () => ttListPage() }[r.name] || dashPage)();
   } catch (e) { console.error(e); main.innerHTML = `<div class="page"><div class="banner err">${ic('alert')}<span class="t">Something went wrong rendering this view: ${esc(e.message)}</span><button class="btn" data-go="home">Home</button></div></div>`; }
   after(r);
   if ($('.main') && r.name !== 'task') $('.main').scrollTop = y;
@@ -156,7 +156,8 @@ function tcPage() {
     ['ret', isAr() ? 'معادة' : 'Returned', base.filter(x => x.status === 'returned').length, 'err', !!S._ret],
     ['pause', isAr() ? 'موقوفة' : 'Paused', base.filter(x => sc(x) === 'pause').length, 'mute', S.f.sla === 'pause'],
   ];
-  const VIEWS = [['list', 'list', 'List'], ['board', 'board', 'Board'], ['table', 'table', 'Table'], ['gantt', 'gantt', 'Gantt'], ['calendar', 'cal', 'Calendar'], ['workload', 'users', 'Workload']];
+  const VIEWS = [['list', 'list', 'List'], ['board', 'board', 'Board'], ['table', 'table', 'Table'], ['gantt', 'gantt', 'Gantt'], ['calendar', 'cal', 'Calendar'], ['workload', 'users', 'Workload']].filter(v => role() !== 'officer' || !['gantt', 'workload'].includes(v[0]));
+  if (role() === 'officer' && ['gantt', 'workload'].includes(S.view)) S.view = 'list';
   const body = { list: listView, board: boardView, table: tableView, gantt: ganttView, calendar: calView, workload: wlView }[S.view] || listView;
   const fn = ['dept', 'type', 'prio'].filter(k => S.f[k] !== 'all').length;
   const flab = { dept: k => k, type: tyl, prio: k => isAr() ? I18N.ar[k] : PRL[k] };

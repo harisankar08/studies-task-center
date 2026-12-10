@@ -82,7 +82,7 @@ function stageTracker(tk) {
   return `<section class="trk ${tone}"><div class="trk-top">
       <div class="trk-now"><span class="trk-lbl">${appr ? (isAr() ? 'مكتملة' : 'Completed') : (isAr() ? 'الخطوة' : 'Step') + ' ' + (curI + 1) + (isAr() ? ' من ' : ' of ') + St.length}</span><b>${esc(appr ? (isAr() ? 'نُشر في تمكين+' : 'Published to Tamkeen+') : stageName(tk))}</b></div>
       ${!appr ? `<div class="trk-who">${o ? av(o, 'sm') : av('system', 'sm')}<span>${esc(o ? nm(o) : 'Tamkeen+')}</span></div>` : ''}
-      <span class="grow"></span><span class="tiny muted">${isAr() ? 'اليوم' : 'Day'} ${elapsed} ${isAr() ? 'من' : 'of'} ${tk.slaDays}</span>${slaChip(tk)}
+      <span class="grow"></span>${slaChip(tk)}
       <button class="btn sm ghost" data-tab="overview" data-goproc>${isAr() ? 'سير العمل' : 'View process'}${ic('down', 's')}</button></div>
     <div class="trk-bar">${St.map((s, i) => `<i class="${appr || i < curI ? 'd' : i === curI ? 'c' + (tk.status === 'returned' ? ' r' : tk.status === 'onhold' ? ' h' : '') : ''}" title="${esc((isAr() ? s.ar : s.en) + ' — ' + roleLbl(s.who))}"></i>`).join('')}</div>
     ${note ? `<div class="trk-note">${note}${tk.status === 'returned' && canAct(tk) ? `<button class="btn sm" data-dact="openword">${isAr() ? 'المعالجة في Word' : 'Address in Word'}</button>` : tk.status === 'onhold' && canAct(tk) ? `<button class="btn sm" data-dact="resume">${esc(t('Resume'))}</button>` : ''}</div>` : ''}</section>`;
@@ -150,8 +150,7 @@ function tabClient(tk) {
   const tot = Math.round(L * 1.45);
   return `<div class="kv">${[['Company', c.en], ['Sector', c.sector], ['Location', c.city], ['Loan application', c.la], ['Requested financing', sar(L)], ['Total project cost', sar(tot)], ['Main product', pr[0]], ['Installed capacity', pr[1]], ['HS code', c.hs], ['Phase', tk.phase]].map(x => `<div><small>${esc(x[0])}</small><b>${esc(x[1])}</b></div>`).join('')}</div>
     <div class="grid2 sec"><div class="card"><div class="card-h"><h3>${isAr() ? 'التكاليف الرأسمالية (تقديم العميل)' : 'Capital cost — client submission'}</h3><span class="tiny muted">${isAr() ? 'مليون ريال' : 'SAR M'}</span></div><div class="card-b"><table class="t"><tbody>${capex.map(x => `<tr><td>${esc(x[0])}</td><td class="num">${(tot * x[1]).toFixed(1)}</td><td style="width:40%"><div class="bar"><i style="width:${x[1] * 200}%"></i></div></td></tr>`).join('')}<tr><td class="b">${isAr() ? 'الإجمالي' : 'Total'}</td><td class="num b">${tot.toFixed(1)}</td><td></td></tr></tbody></table></div></div>
-    <div class="card"><div class="card-h"><h3>${isAr() ? 'مؤشرات مالية' : 'Financial indicators'}</h3></div><div class="card-b kv">${[['Project IRR', '17.8%'], ['Payback', '6.2 yrs'], ['Debt / equity', '1.9x'], ['DSCR (min)', '1.42'], ['Local content', '41%'], ['Saudi jobs', '186']].map(x => `<div><small>${x[0]}</small><b>${x[1]}</b></div>`).join('')}</div></div></div>
-    <p class="note">${isAr() ? 'بيانات تجريبية مستمدة من تقديم العميل في تمكين+.' : 'Illustrative figures as pulled from the client submission in Tamkeen+.'}</p>`;
+    <div class="card"><div class="card-h"><h3>${isAr() ? 'مؤشرات مالية' : 'Financial indicators'}</h3></div><div class="card-b kv">${[['Project IRR', '17.8%'], ['Payback', '6.2 yrs'], ['Debt / equity', '1.9x'], ['DSCR (min)', '1.42'], ['Local content', '41%'], ['Saudi jobs', '186']].map(x => `<div><small>${x[0]}</small><b>${x[1]}</b></div>`).join('')}</div></div></div>`;
 }
 function tabDocs(tk) {
   const groups = {}; tk.docs.forEach(d => (groups[d.src] = groups[d.src] || []).push(d));

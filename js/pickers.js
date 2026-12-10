@@ -17,7 +17,7 @@ function combo(sel, meta, o = {}) {
   const open = () => {
     closeCombo(); btn.setAttribute('aria-expanded', 'true'); wrap.classList.add('open');
     const r = btn.getBoundingClientRect(), p = document.createElement('div'); p.className = 'cb-pop'; p.style.width = Math.max(r.width, o.minW || 0) + 'px';
-    p.innerHTML = `<div class="cb-s">${ic('search', 's')}<input placeholder="${esc(o.search || (isAr() ? 'بحث…' : 'Search…'))}" aria-label="Search"></div><div class="cb-l" role="listbox"></div><div class="cb-f tiny muted"><span><kbd>↑</kbd><kbd>↓</kbd> ${isAr() ? 'للتنقل' : 'to move'}</span><span><kbd>Enter</kbd> ${isAr() ? 'للاختيار' : 'to select'}</span><span><kbd>Esc</kbd> ${isAr() ? 'للإغلاق' : 'to close'}</span></div>`;
+    p.innerHTML = `<div class="cb-s ${opts().length <= 7 ? 'cb-s-off' : ''}">${ic('search', 's')}<input placeholder="${esc(o.search || (isAr() ? 'بحث…' : 'Search…'))}" aria-label="Search"></div><div class="cb-l" role="listbox"></div>`;
     document.body.appendChild(p); const inp = p.querySelector('input'), list = p.querySelector('.cb-l'); let hi = 0, shown = [];
     let above = null; const place = () => { const rr = btn.getBoundingClientRect(), ph = p.offsetHeight; if (above === null) above = rr.bottom + 6 + Math.min(420, innerHeight * .7) > innerHeight - 8 && rr.top > innerHeight - rr.bottom; if (above) { p.style.top = ''; p.style.bottom = (innerHeight - rr.top + 6) + 'px'; } else { p.style.bottom = ''; p.style.top = (rr.bottom + 6) + 'px'; } p.style.left = Math.max(8, Math.min(isAr() ? rr.right - p.offsetWidth : rr.left, innerWidth - p.offsetWidth - 8)) + 'px'; };
     const draw = () => {
@@ -53,7 +53,7 @@ newTask = function () {
   const rq = $('#ntr'); Object.keys(PEOPLE).filter(id => PEOPLE[id].role === 'rm' && ![...rq.options].some(o => o.value === id)).forEach(id => rq.add(new Option(nm(id), id)));
   combo(rq, v => ({ label: nm(v), sub: ptitle(v) + ' · ' + (PEOPLE[v].dept || ''), lead: av(v, 'sm'), group: isAr() ? 'مدراء العلاقات والمحافظ' : 'Relationship & portfolio managers' }), { search: isAr() ? 'ابحث عن شخص…' : 'Search people…' });
   const PD = { critical: [isAr() ? 'يعطّل قرار لجنة أو صرفاً' : 'Blocks an MC decision or disbursement', '#C0392B'], high: [isAr() ? 'مطلوب للجنة القادمة' : 'Needed for the next MC', '#D9822B'], medium: [isAr() ? 'ضمن مستوى الخدمة المعتاد' : 'Standard SLA', '#2A6193'], low: [isAr() ? 'عند توفر السعة' : 'When capacity allows', '#7A8578'] };
-  combo($('#ntp'), v => ({ label: isAr() ? I18N.ar[v] : PRL[v], sub: PD[v][0], lead: `<span class="cb-flag" style="color:${PD[v][1]}">${ic('flag', 's')}</span>` }), { search: isAr() ? 'ابحث…' : 'Search priority…' });
+  combo($('#ntp'), v => ({ label: isAr() ? I18N.ar[v] : PRL[v], lead: `<span class="cb-flag" style="color:${PD[v][1]}">${ic('flag', 's')}</span>` }), { search: isAr() ? 'ابحث…' : 'Search priority…' });
 };
 
 /* ---------- Assign: every candidate with workload, current tasks and free-from date ---------- */

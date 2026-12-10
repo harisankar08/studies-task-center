@@ -209,8 +209,7 @@ function repDetail(id) {
       <tbody>${rows.map(r => `<tr><td>${esc(r[0])}</td>${r[1].map((v, i) => `<td class="n">${rpFmt(v, tb.cols[i][2])}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${tb.cols.length + 1}">${emptyState({ icon: 'tbl', orbit: ['filter', 'search', 'chart'], title: L3('No records', 'لا سجلات'), text: L3('No tasks match the current filters for this table.', 'لا مهام تطابق عوامل التصفية الحالية لهذا الجدول.'), ctas: [{ label: L3('Reset filters', 'إعادة تعيين التصفية'), icon: 'refresh', attrs: 'data-rpclear' }], size: 'sm' })}</td></tr>`}</tbody>
       ${rows.length > 1 ? `<tfoot><tr><td>${isAr() ? 'الإجمالي' : 'Total'}</td>${tot.map((v, i) => `<td class="n">${rpFmt(v, tb.cols[i][2])}</td>`).join('')}</tr></tfoot>` : ''}</table></div></div>
     <div class="rpd-sec" style="margin-top:22px"><span>${isAr() ? 'تقارير ذات صلة' : 'Related reports'}</span></div>
-    <div class="rpd-rel">${RP.filter(x => x.id !== R.id && (x.g === R.g || ['overview', 'sla'].includes(x.id))).slice(0, 5).map(x => `<button data-go="rep-${x.id}">${ic(x.icon, 's')}${esc(isAr() ? x.ar : x.en)}</button>`).join('')}</div>
-    <p class="note">${isAr() ? 'السجل التاريخي (12 شهراً) بيانات تجريبية مولدة، تضاف إليها المهام الحالية.' : 'Twelve months of generated sample history plus the live tasks in this app. Business-day SLA; pauses excluded.'}</p></div>`;
+    <div class="rpd-rel">${RP.filter(x => x.id !== R.id && (x.g === R.g || ['overview', 'sla'].includes(x.id))).slice(0, 5).map(x => `<button data-go="rep-${x.id}">${ic(x.icon, 's')}${esc(isAr() ? x.ar : x.en)}</button>`).join('')}</div></div>`;
 }
 
 /* ---------- interactions ---------- */

@@ -186,8 +186,7 @@ stageTracker = function (tk) {
   return `<section class="trk tt-trk ${tone}"><div class="trk-top">
       <div class="trk-now"><span class="trk-lbl">${appr ? esc(L3('Completed', 'مكتملة')) : esc(L3('Step', 'الخطوة')) + ' ' + (tk.wi + 1) + esc(L3(' of ', ' من ')) + tk.wf.length}</span><b>${esc(appr ? (tk.noReport ? L3('All steps done', 'أُنجزت كل الخطوات') : L3('Published to Library', 'نُشر في المكتبة')) : ttStepL(s))}</b></div>
       ${!appr ? `<div class="trk-who">${o ? av(o, 'sm') : ''}<span>${esc(o ? nm(o) : ttRoleL(s.role))}</span></div>` : ''}
-      <span class="tt-cust" title="${esc(L3('Workflow designed by ', 'سير عمل صممه ') + (def ? nm(def.by) : ''))}">${ic('zap', 's')}${esc(L3('Custom workflow', 'سير عمل مخصص'))}</span>
-      <span class="grow"></span>${tk.noSla ? '' : `<span class="tiny muted">${esc(L3('Day', 'اليوم'))} ${elapsed} ${esc(L3('of', 'من'))} ${tk.slaDays}</span>`}${slaChip(tk)}
+      <span class="grow"></span>${slaChip(tk)}
       <button class="btn sm ghost" data-tab="overview" data-goproc>${esc(L3('View process', 'سير العمل'))}${ic('down', 's')}</button></div>
     ${sd}<div class="trk-bar">${tk.wf.map((y, i) => `<i class="${appr || i < tk.wi ? 'd' : i === tk.wi ? 'c' + (tk.status === 'returned' ? ' r' : tk.status === 'onhold' ? ' h' : '') : ''}" title="${esc(ttStepL(y) + ' — ' + ttRoleL(y.role))}"></i>`).join('')}</div>
     ${note ? `<div class="trk-note">${note}${tk.status === 'onhold' && canAct(tk) ? `<button class="btn sm" data-dact="resume">${esc(t('Resume'))}</button>` : ''}</div>` : ''}</section>`;

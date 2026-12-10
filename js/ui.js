@@ -66,7 +66,7 @@ function render() {
   try {
     if (r.name === 'task' && byId(r.id)) main.outerHTML = detailPage(byId(r.id));
     else if (r.name === 'word' && byId(r.id)) { main.innerHTML = detailHome(); document.body.insertAdjacentHTML('beforeend', wordPage(byId(r.id))); }
-    else if (r.name === 'lib') main.innerHTML = reportPage(r.id);
+    else if (r.name === 'lib') { main.innerHTML = libPage(); if (LIB.find(x => x.id === r.id)) document.body.insertAdjacentHTML('beforeend', lwPage(r.id)); }
     else if (r.name === 'rep') main.innerHTML = repDetail(r.id);
     else main.innerHTML = ({ home: dashPage, tasks: tcPage, library: libPage, reports: repCatalog, analytics: repCatalog, team: teamPage, settings: setPage, 'settings-sla': () => slaPage(), pspace: () => pspPage(), tasktype: () => ttPage(), 'settings-types': () => ttListPage() }[r.name] || dashPage)();
   } catch (e) { console.error(e); main.innerHTML = `<div class="page"><div class="banner err">${ic('alert')}<span class="t">Something went wrong rendering this view: ${esc(e.message)}</span><button class="btn" data-go="home">Home</button></div></div>`; }
@@ -77,7 +77,7 @@ function detailHome() { return `<div class="page"></div>`; }
 function after(r) {
   drawCharts();
   if (r.name === 'word') wordAfter(byId(r.id));
-  if (r.name === 'lib') rvAfter(); else if ($('.main')) $('.main').onscroll = null;
+  if (r.name === 'lib') lwAfter(); else if ($('.main')) $('.main').onscroll = null;
   if (r.name === 'task') { const m = $('.msgs'); m && (m.parentElement.scrollTop = 1e6); }
   if (r.name === 'tasks' && S.view === 'board') boardDnD();
   if (r.name === 'tasks' && S.view === 'gantt') { const g = $('.gantt'), td = $('.g-today'); if (g && td) g.scrollLeft = isAr() ? -Math.max(0, 300 + 14 * 34) : Math.max(0, 14 * 34); }
@@ -146,7 +146,7 @@ function filterPop(b, k) {
 /* ---------- Task Center ---------- */
 function tcPage() {
   let L = filtered(); if (S._ret) L = L.filter(x => x.status === 'returned');
-  if (!['status', 'owner'].includes(S.group)) S.group = 'status';
+  if (!['status', 'owner', 'type', 'none'].includes(S.group) || (role() === 'officer' && S.group === 'owner')) S.group = 'status'; if (S.view === 'workload') S.view = 'list';
   const base = visible().filter(x => x.status !== 'approved'), sc = x => slaOf(x).c;
   const late = base.filter(x => sc(x) === 'late'), first = base.slice().sort((a, b) => urg(a) - urg(b))[0];
   const stats = [

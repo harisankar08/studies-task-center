@@ -179,7 +179,7 @@ stageTracker = function (tk) {
   const note = appr ? `${ic('lock', 's')}${esc(tk.noReport ? L3('Completed — all workflow steps are done.', 'مكتملة — أُنجزت كل خطوات سير العمل.') : L3('Approved and final — published to the Library.', 'معتمد ونهائي — نُشر في المكتبة.'))}`
     : tk.status === 'returned' && ret ? `${ic('refresh', 's')}<span><b>${esc(nm(ret.by))}</b> ${esc(L3('sent it back', 'أعادها'))}: ${esc(ret.text)}</span>`
     : tk.status === 'onhold' ? `${ic('pause', 's')}<span><b>${esc(L3('SLA paused', 'مستوى الخدمة موقوف'))}:</b> ${esc(tk.hold)}</span>`
-    : !canAct(tk) ? `${ic('eye', 's')}<span>${esc(L3('Read-only — the next step is with', 'للعرض فقط — الخطوة التالية لدى'))} <b>${esc(o ? nm(o) : '—')}</b></span>` : '';
+    : '';
   const tone = appr ? 'ok' : tk.status === 'returned' ? 'err' : tk.status === 'onhold' ? 'warn' : '';
   const sd = x ? `<div class="trk-sd"><span class="trk-sdl">${ic('clock', 's')}${esc(canAct(tk) ? L3('Your step', 'خطوتك') : L3('Current step', 'الخطوة الحالية'))}</span><b>${esc(ttStepL(s))}</b><span class="muted">${esc(x.rework ? L3('rework allowance ', 'مهلة التعديل ') + dLab(x.days) : L3('step SLA ', 'مدة الخطوة ') + dLab(x.days))} · ${esc(L3('due', 'تستحق'))} ${fdate(x.due.toISOString())}</span>${stageChip(tk)}<span class="grow"></span><span class="tiny muted">${esc(L3('Case due', 'استحقاق الحالة'))} ${fdate(tk.due)}</span></div>`
     : !appr && tk.noSla ? `<div class="trk-sd"><span class="trk-sdl">${ic('clock', 's')}${esc(L3('No SLA', 'بلا مستوى خدمة'))}</span><span class="muted">${esc(L3('This task type has no SLA clock. Target date', 'لا يوجد عدّاد لمستوى الخدمة لهذا النوع. التاريخ المستهدف'))} ${fdate(tk.due)}</span></div>` : '';

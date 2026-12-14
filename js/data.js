@@ -7,11 +7,17 @@
   const PEOPLE = {
     'u-noura':  { name: 'Noura Al-Harbi', ar: 'نورة الحربي', role: 'officer', dept: 'PSD', title: 'Technical Officer', titleAr: 'أخصائية فنية', team: 'u-khalid', cap: 6, skills: ['FTR', 'Investment review', 'Opinions'] },
     'u-omar':   { name: 'Omar Al-Shehri', ar: 'عمر الشهري', role: 'officer', dept: 'PSD', title: 'Civil Officer', titleAr: 'أخصائي مدني', team: 'u-khalid', cap: 5, skills: ['Civil', 'Conditions'] },
-    'u-yousef': { name: 'Yousef Al-Dosari', ar: 'يوسف الدوسري', role: 'officer', dept: 'PSD', title: 'Safety Officer', titleAr: 'أخصائي سلامة', team: 'u-khalid', cap: 5, skills: ['Safety', 'Site visits'], leave: [3, 7] },
+    'u-yousef': { name: 'Yousef Al-Dosari', ar: 'يوسف الدوسري', role: 'officer', dept: 'PSD', title: 'Safety Officer', titleAr: 'أخصائي سلامة', team: 'u-majed', cap: 5, skills: ['Safety', 'Site visits'], leave: [3, 7] },
     'u-faisal': { name: 'Faisal Al-Mutairi', ar: 'فيصل المطيري', role: 'officer', dept: 'MSD', title: 'Market Analyst', titleAr: 'محلل أسواق', team: 'u-reem', cap: 6, skills: ['FMR', 'IT report', 'Opinions'] },
-    'u-lama':   { name: 'Lama Al-Qahtani', ar: 'لمى القحطاني', role: 'officer', dept: 'MSD', title: 'Market Analyst', titleAr: 'محللة أسواق', team: 'u-reem', cap: 5, skills: ['Product report', 'Economic impact'] },
+    'u-lama':   { name: 'Lama Al-Qahtani', ar: 'لمى القحطاني', role: 'officer', dept: 'MSD', title: 'Market Analyst', titleAr: 'محللة أسواق', team: 'u-nasser', cap: 5, skills: ['Product report', 'Economic impact'] },
     'u-khalid': { name: 'Khalid Al-Ghamdi', ar: 'خالد الغامدي', role: 'tl', dept: 'PSD', title: 'Team Leader · PSD Div. 2', titleAr: 'قائد فريق · إدارة الدراسات الفنية' },
     'u-reem':   { name: 'Reem Al-Otaibi', ar: 'ريم العتيبي', role: 'tl', dept: 'MSD', title: 'Team Leader · MSD Div. 1', titleAr: 'قائدة فريق · إدارة الدراسات التسويقية' },
+    'u-majed':  { name: 'Majed Al-Harthi', ar: 'ماجد الحارثي', role: 'tl', dept: 'PSD', title: 'Team Leader · PSD Div. 1', titleAr: 'قائد فريق · إدارة الدراسات الفنية' },
+    'u-nasser': { name: 'Nasser Al-Subaie', ar: 'ناصر السبيعي', role: 'tl', dept: 'MSD', title: 'Team Leader · MSD Div. 2', titleAr: 'قائد فريق · إدارة الدراسات التسويقية' },
+    'u-turki':  { name: 'Turki Al-Mutlaq', ar: 'تركي المطلق', role: 'tl', dept: 'PSD', title: 'Team Leader · PSD Div. 3', titleAr: 'قائد فريق · إدارة الدراسات الفنية' },
+    'u-bandar': { name: 'Bandar Al-Qahtani', ar: 'بندر القحطاني', role: 'tl', dept: 'PSD', title: 'Team Leader · PSD Div. 4', titleAr: 'قائد فريق · إدارة الدراسات الفنية' },
+    'u-saad':   { name: 'Saad Al-Anazi', ar: 'سعد العنزي', role: 'tl', dept: 'MSD', title: 'Team Leader · MSD Div. 3', titleAr: 'قائد فريق · إدارة الدراسات التسويقية' },
+    'u-fahad':  { name: 'Fahad Al-Shammari', ar: 'فهد الشمري', role: 'tl', dept: 'MSD', title: 'Team Leader · MSD Div. 4', titleAr: 'قائد فريق · إدارة الدراسات التسويقية' },
     'u-ahmed':  { name: 'Ahmed Al-Zahrani', ar: 'أحمد الزهراني', role: 'dm', dept: 'PSD', title: 'Division Manager · PSD', titleAr: 'مدير قسم · الدراسات الفنية' },
     'u-huda':   { name: 'Huda Al-Saleh', ar: 'هدى الصالح', role: 'dm', dept: 'MSD', title: 'Division Manager · MSD', titleAr: 'مديرة قسم · الدراسات التسويقية' },
     'u-sara':   { name: 'Dr. Sara Al-Rashid', ar: 'د. سارة الراشد', role: 'director', dept: 'PSD', title: 'Director · Project Studies (PSD)', titleAr: 'مديرة إدارة الدراسات الفنية' },
@@ -19,7 +25,7 @@
     'u-faraj':  { name: 'Mohammed Al-Faraj', ar: 'محمد الفرج', role: 'rm', dept: 'Credit', title: 'Relationship Manager', titleAr: 'مدير علاقة' },
     'u-sudairi':{ name: 'Abdullah Al-Sudairi', ar: 'عبدالله السديري', role: 'rm', dept: 'Credit', title: 'Portfolio Manager', titleAr: 'مدير محفظة' },
   };
-  const ACTING = ['u-noura', 'u-omar', 'u-yousef', 'u-faisal', 'u-lama', 'u-khalid', 'u-reem', 'u-ahmed', 'u-huda', 'u-sara', 'u-mansour'];
+  const ACTING = ['u-noura', 'u-omar', 'u-yousef', 'u-faisal', 'u-lama', 'u-khalid', 'u-majed', 'u-turki', 'u-bandar', 'u-reem', 'u-nasser', 'u-saad', 'u-fahad', 'u-ahmed', 'u-huda', 'u-sara', 'u-mansour'];
 
   const TYPES = {
     ftr:       { en: 'Full Technical Report', ar: 'التقرير الفني الشامل', short: 'FTR', dept: 'PSD', sla: 15, tpl: 'ftr' },
@@ -129,7 +135,7 @@
     const ty = TYPES[type];
     const c = CLIENTS[ci];
     const isPSD = dept === 'PSD';
-    const tl = isPSD ? 'u-khalid' : 'u-reem';
+    const TLS = isPSD ? ['u-khalid', 'u-majed', 'u-turki', 'u-bandar'] : ['u-reem', 'u-nasser', 'u-saad', 'u-fahad'], tl = TLS[parseInt(id.replace(/\D/g, '').slice(-3), 10) % 4];
     const dm = isPSD ? 'u-ahmed' : 'u-huda';
     const director = !!ty.director;
     const due = rec + ty.sla;
@@ -305,7 +311,7 @@
       'Group by': 'تجميع حسب', 'Status': 'الحالة', 'Type': 'النوع', 'Assignee': 'المسؤول', 'Department': 'الإدارة', 'Priority': 'الأولوية', 'Due': 'الاستحقاق', 'SLA': 'مستوى الخدمة', 'Client': 'العميل', 'Stage': 'المرحلة', 'Progress': 'الإنجاز', 'Received': 'تاريخ الاستلام', 'Requester': 'مقدم الطلب',
       'received': 'مستلمة', 'assigned': 'مسندة', 'inprogress': 'قيد التنفيذ', 'draft': 'مسودة', 'onhold': 'معلقة', 'review': 'قيد المراجعة', 'returned': 'مطلوب تعديلات', 'approved': 'معتمدة',
       'critical': 'حرجة', 'high': 'عالية', 'medium': 'متوسطة', 'low': 'منخفضة',
-      'Overview': 'نظرة عامة', 'Client & project': 'العميل والمشروع', 'Documents': 'المستندات', 'Report versions': 'إصدارات التقرير', 'Activity': 'السجل',
+      'Overview': 'نظرة عامة', 'Client & project': 'العميل والمشروع', 'Loan application': 'طلب القرض', 'Documents': 'المستندات', 'Report versions': 'إصدارات التقرير', 'Activity': 'السجل',
       'Process': 'سير العمل', 'AI Copilot': 'المساعد الذكي', 'Comments': 'التعليقات',
       'Open in Word': 'فتح في Word', 'Save as draft': 'حفظ كمسودة', 'Submit for review': 'إرسال للمراجعة', 'Approve': 'اعتماد', 'Request changes': 'طلب تعديلات', 'Assign to Team Lead': 'إسناد لقائد الفريق', 'Assign to Officer': 'إسناد للأخصائي', 'Pause SLA': 'إيقاف مؤقت', 'Resume': 'استئناف', 'Review in Word': 'المراجعة في Word', 'Download': 'تنزيل', 'Archive': 'أرشفة',
       'Good morning': 'صباح الخير', 'Good afternoon': 'مساء الخير', 'Good evening': 'مساء الخير',

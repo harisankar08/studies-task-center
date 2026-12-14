@@ -76,7 +76,6 @@ function stageTracker(tk) {
   const note = appr ? `${ic('lock', 's')}${isAr() ? 'معتمد ونهائي — نُشر في تمكين+ والمكتبة.' : 'Approved and final — published to Tamkeen+ and the library.'}`
     : tk.status === 'returned' && ret ? `${ic('refresh', 's')}<span><b>${esc(nm(ret.by))}</b> ${isAr() ? 'طلب تعديلات' : 'requested changes'}: ${esc(ret.text.replace(/^Changes requested:\s*/i, ''))}</span>`
     : tk.status === 'onhold' ? `${ic('pause', 's')}<span><b>${isAr() ? 'مستوى الخدمة موقوف' : 'SLA paused'}:</b> ${esc(tk.hold)}</span>`
-    : !canAct(tk) ? `${ic('eye', 's')}<span>${isAr() ? 'للعرض فقط — الخطوة التالية لدى' : 'Read-only — the next step is with'} <b>${esc(nm(o))}</b></span>`
     : dep ? `${ic('link', 's')}<span>${isAr() ? 'يعتمد على' : 'Depends on'} <button class="lnk" data-open="${dep.id}">${dep.id}</button> (${esc(stl(vst(dep)))})</span>` : '';
   const tone = appr ? 'ok' : tk.status === 'returned' ? 'err' : tk.status === 'onhold' ? 'warn' : '';
   return `<section class="trk ${tone}"><div class="trk-top">
@@ -100,11 +99,16 @@ function processList(tk) {
 function propsPanel(tk) {
   const c = CLIENTS[tk.client], o = owner(tk), team = [['Division Manager', tk.dm], ['Team Lead', tk.tl || tk.tlPlanned], ['Officer', tk.officer]].filter(p => p[1]);
   const P = (k, v) => `<div class="pp-r"><span class="pp-k">${esc(k)}</span><span class="pp-v">${v}</span></div>`;
+  const RL = { 'Division Manager': 'مدير القسم', 'Team Lead': 'قائد الفريق', Officer: 'الأخصائي', RM: 'مدير العلاقة', PM: 'مدير المحفظة' }, RLE = { RM: 'Relationship Manager', PM: 'Portfolio Manager' };
+  const pPer = (id, r, tid) => `<div class="pp-person" ${tid ? `data-open="${tid}" title="${esc(tid)}"` : ''}>${av(id, 'sm')}<span class="grow ell">${esc(nm(id))}</span><span class="pp-role ell">${esc(isAr() ? (RL[r] || r) : (RLE[r] || r))}</span></div>`;
+  const seen = new Set([tk.officer]), others = TASKS.filter(x => x.client === tk.client && x.id !== tk.id && x.officer && !seen.has(x.officer) && seen.add(x.officer)).slice(0, 4);
   return `<aside class="pp"><div class="pp-sec"><div class="pp-h">${isAr() ? 'التفاصيل' : 'Details'}</div>
-    ${P(t('Status'), pill(tk))}${P(isAr() ? 'لدى' : 'With', o ? av(o, 'sm') + `<span>${esc(nm(o))}</span>` : '—')}${P(t('Due'), `<span>${fdate(tk.due, { day: '2-digit', month: 'short', year: 'numeric' })}</span>`)}${P(t('SLA'), slaChip(tk))}${P(t('Priority'), prio(tk.priority))}${P(t('Type'), tchip(tk) + `<span class="tiny muted">${esc(tyl(tk.type))}</span>`)}${P(t('Received'), `<span>${fdate(tk.received, { day: '2-digit', month: 'short' })} · ${esc(tk.phase)}</span>`)}${tk.tags && tk.tags.length ? P(isAr() ? 'الوسوم' : 'Tags', `<span class="tagl">${tk.tags.map(g => `<i>${esc(g)}</i>`).join('')}</span>`) : ''}${P(isAr() ? 'التقرير' : 'Report', tk.version ? `<span>${esc(tk.version)}</span><span class="tiny muted">SharePoint</span>` : '<span class="muted">—</span>')}</div>
+    ${P(t('Status'), pill(tk))}${P(isAr() ? 'لدى' : 'With', o ? av(o, 'sm') + `<span>${esc(nm(o))}</span>` : '—')}${P(t('Due'), `<span>${fdate(tk.due, { day: '2-digit', month: 'short', year: 'numeric' })}</span>${tk.status === 'approved' ? '' : slaChip(tk)}`)}${P(t('Priority'), prio(tk.priority))}${P(t('Type'), `<span>${esc(tyl(tk.type))}</span>`)}${P(t('Received'), `<span>${fdate(tk.received, { day: '2-digit', month: 'short', year: 'numeric' })}</span>`)}</div>
     <div class="pp-sec"><div class="pp-h">${isAr() ? 'العميل' : 'Client'}</div><div class="pp-client"><b>${esc(cn(tk))}</b><span class="tiny muted">${esc(c.sector)} · ${esc(c.city)}</span></div>
     ${P(isAr() ? 'طلب التمويل' : 'Loan application', `<span>${esc(c.la)}</span>`)}${P(isAr() ? 'التمويل' : 'Financing', `<span>${esc(sar(c.loan))}</span>`)}${P(t('Requester'), av(tk.requester, 'sm') + `<span>${esc(nm(tk.requester))}</span>`)}</div>
-    <div class="pp-sec ppl"><div class="pp-h">${isAr() ? 'الفريق' : 'People'}</div>${team.map(p => `<div class="pp-person">${av(p[1], 'sm')}<span class="grow">${esc(nm(p[1]))}</span><span class="tiny muted">${esc(isAr() ? { 'Division Manager': 'مدير القسم', 'Team Lead': 'قائد الفريق', Officer: 'الأخصائي' }[p[0]] : p[0])}</span></div>`).join('')}</div></aside>`;
+    <div class="pp-sec ppl"><div class="pp-h">${isAr() ? 'الفريق' : 'People'}</div>${team.map(p => pPer(p[1], p[0])).join('')}
+    ${others.length ? `<div class="pp-sh">${isAr() ? 'أخصائيون آخرون على هذا العميل' : 'Other officers on this client'}</div>${others.map(x => pPer(x.officer, (isAr() ? 'أخصائي · ' : 'Officer · ') + TYPES[x.type].short, x.id)).join('')}` : ''}
+    <div class="pp-sh">${isAr() ? 'العلاقة والمحفظة' : 'Relationship & portfolio'}</div>${pPer('u-faraj', 'RM')}${pPer('u-sudairi', 'PM')}</div></aside>`;
 }
 function primaryActs(tk) {
   const r = role(), mine = canAct(tk), W = l => `<button class="btn word" data-dact="openword"><b style="font-size:14px">W</b>${esc(l)}</button>`, more = items => items.length ? `<button class="btn icon" data-more aria-label="More actions" data-items='${esc(JSON.stringify(items))}'>${ic('more')}</button>` : '';
@@ -118,13 +122,13 @@ function primaryActs(tk) {
 }
 function banner() { return ''; }
 function detailPage(tk) {
-  const c = CLIENTS[tk.client], tabs = [['overview', 'Overview'], ['client', 'Client & project'], ['docs', 'Documents', tk.docs.length], ['versions', 'Report versions'], ['activity', 'Activity', tk.activity.length]];
-  const body = { overview: tabOverview, client: tabClient, docs: tabDocs, versions: tabVersions, activity: tabActivity }[S.tab] || tabOverview;
+  const c = CLIENTS[tk.client], tabs = [['overview', 'Overview'], ['client', 'Client & project'], ['loan', 'Loan application'], ['docs', 'Documents', tk.docs.length], ['versions', 'Report versions'], ['activity', 'Activity', tk.activity.length]];
+  const body = { overview: tabOverview, client: tabClient, loan: tabLoan, docs: tabDocs, versions: tabVersions, activity: tabActivity }[S.tab] || tabOverview;
   const rail = [['ai', 'spark', isAr() ? 'الذكاء' : 'AI'], ['cmts', 'msg', isAr() ? 'تعليقات' : 'Comments', tk.comments.length]];
   if (S.panel === 'act') S.panel = null;
   return `<main class="main td" id="main"><div class="td-main"><div class="td-in">
     ${subbar([[t('Task Center'), 'tasks'], [tk.dept === 'PSD' ? (isAr() ? 'الدراسات الفنية' : 'Project Studies') : (isAr() ? 'الدراسات التسويقية' : 'Market Studies'), 'tasks', tk.dept], [tyl(tk.type), 'tasks', tk.dept + ':' + tk.type], [tk.id]], 'tasks', `<button class="btn sm ghost" data-copyid="${tk.id}">${ic('link', 's')}${isAr() ? 'نسخ المعرّف' : 'Copy ID'}</button>`)}
-    <header class="tdh"><div class="tdh-l"><div class="td-meta">${tchip(tk)}${pill(tk)}${prio(tk.priority)}</div><h1>${esc(ttl(tk))}</h1><div class="td-sub">${esc(c.sector)} · ${esc(c.city)} · ${esc(tk.origin)}</div></div><div class="acts">${primaryActs(tk)}</div></header>
+    <header class="tdh"><div class="tdh-l"><h1>${esc(ttl(tk))}</h1><div class="td-sub"><b>${esc(tk.id)}</b> · ${esc(isAr() ? ({ 'Building materials': 'مواد البناء', 'Petrochemicals': 'البتروكيماويات', 'Food processing': 'الصناعات الغذائية', 'Packaging': 'التغليف', 'Metals': 'المعادن', 'Pharmaceuticals': 'الأدوية', 'Renewables': 'الطاقة المتجددة' }[c.sector] || c.sector) : c.sector)}</div></div><div class="acts">${primaryActs(tk)}</div></header>
     ${stageTracker(tk)}
     <div class="td-grid"><div class="td-body"><div class="tabs">${tabs.map(x => `<button data-tab="${x[0]}" class="${S.tab === x[0] ? 'on' : ''}">${esc(t(x[1]))}${x[2] ? `<span class="n">${x[2]}</span>` : ''}</button>`).join('')}</div><div class="td-tab">${body(tk)}</div></div>${propsPanel(tk)}</div>
   </div></div>
@@ -135,22 +139,12 @@ function tabOverview(tk) {
   const deps = tk.deps.map(byId).filter(Boolean), linked = TASKS.filter(x => x.client === tk.client && x.id !== tk.id && !tk.deps.includes(x.id));
   const done = tk.checklist.filter(x => x.done).length, na = nextAction(tk);
   return `<div class="ov">
-    <div class="ai-card ov-ai"><div class="row between"><div class="row">${SPARK(16)}<b class="ai-text">${isAr() ? 'ملخص الذكاء الاصطناعي' : 'AI brief'}</b></div><button class="btn sm ai" data-panel="ai">${SPARK(12)}${isAr() ? 'اسأل المساعد' : 'Ask Copilot'}</button></div>
-      <p>${esc(canned(tk, 'summary').split('\n').filter(l => /^(Where it stands|Key facts|الوضع الحالي|أهم الحقائق)/.test(l)).join(' ') || canned(tk, 'summary').split('\n')[0])}</p>${na ? `<div class="ov-next">${ic('zap', 's')}<span><b>${isAr() ? 'الإجراء التالي:' : 'Next best action:'}</b> ${esc(na.replace(/^./, ch => ch.toUpperCase()))}</span></div>` : ''}</div>
     <div class="card"><div class="card-h"><h3>${isAr() ? 'الطلب' : 'Request'}</h3><span class="tiny muted">${esc(tk.origin)}</span></div><div class="card-b ov-desc">${esc(tk.desc)}</div></div>
     ${processList(tk)}
     <div class="card"><div class="card-h"><h3>${isAr() ? 'قائمة التحقق' : 'Checklist'} <span class="tiny muted" style="font-weight:500">${done}/${tk.checklist.length}</span></h3><button class="btn sm ghost" data-aichk>${SPARK(12)}${isAr() ? 'اقترح بنوداً' : 'Suggest items'}</button></div><div class="card-b"><div class="bar" style="margin-bottom:6px"><i style="width:${Math.round(done / Math.max(1, tk.checklist.length) * 100)}%"></i></div><div class="chkl">${tk.checklist.map((x, i) => `<label class="${x.done ? 'done' : ''}"><input type="checkbox" data-chk="${i}" ${x.done ? 'checked' : ''} ${canAct(tk) && tk.stage === 3 ? '' : 'disabled'}><span>${esc(x.t)}</span>${x.ai ? '<span class="ai-tag">AI</span>' : ''}</label>`).join('')}</div></div></div>
     <div class="ov-2"><div class="card"><div class="card-h"><h3>${isAr() ? 'الاعتماديات والمرتبطة' : 'Dependencies & linked'}</h3></div><div class="card-b">${deps.map(d => `<div class="dep" data-id="${d.id}">${ic('link')}<span class="grow"><b>${d.id}</b><div class="tiny muted">${esc(tyl(d.type))} · ${isAr() ? 'يغذي هذا التقرير' : 'feeds this report'}</div></span>${pill(d)}</div>`).join('')}${linked.map(d => `<div class="dep" data-id="${d.id}">${ic('layers')}<span class="grow"><b>${d.id}</b><div class="tiny muted">${esc(tyl(d.type))} · ${isAr() ? 'نفس العميل' : 'same client'}</div></span>${pill(d)}</div>`).join('') || (deps.length ? '' : `<div class="tiny muted">${isAr() ? 'لا توجد' : 'None'}</div>`)}</div></div>
       <div class="card"><div class="card-h"><h3>${isAr() ? 'دراسات سابقة مشابهة' : 'Similar past studies'}</h3><span class="ai-tag">AI</span></div><div class="card-b">${LIB.filter(x => x.sector === CLIENTS[tk.client].sector).concat(LIB.slice(0, 2)).slice(0, 3).map(x => `<div class="dep" data-libp="${x.id}">${ic('lib')}<span class="grow">${esc(x.title)}<div class="tiny muted">${esc(x.type)} · ${x.year}</div></span><span class="tiny b" style="color:var(--pur700)">${x.rel}%</span></div>`).join('')}</div></div></div>
   </div>`;
-}
-function tabClient(tk) {
-  const c = CLIENTS[tk.client], pr = PRODUCTS[c.sector] || ['Industrial products', '—'], L = c.loan;
-  const capex = [['Land & site preparation', .06], ['Buildings & civil works', .22], ['Machinery & equipment', .44], ['EPC & PMC', .08], ['Industrial safety', .03], ['Transportation & installation', .05], ['IT & furniture', .02], ['Pre-operating costs', .1]];
-  const tot = Math.round(L * 1.45);
-  return `<div class="kv">${[['Company', c.en], ['Sector', c.sector], ['Location', c.city], ['Loan application', c.la], ['Requested financing', sar(L)], ['Total project cost', sar(tot)], ['Main product', pr[0]], ['Installed capacity', pr[1]], ['HS code', c.hs], ['Phase', tk.phase]].map(x => `<div><small>${esc(x[0])}</small><b>${esc(x[1])}</b></div>`).join('')}</div>
-    <div class="grid2 sec"><div class="card"><div class="card-h"><h3>${isAr() ? 'التكاليف الرأسمالية (تقديم العميل)' : 'Capital cost — client submission'}</h3><span class="tiny muted">${isAr() ? 'مليون ريال' : 'SAR M'}</span></div><div class="card-b"><table class="t"><tbody>${capex.map(x => `<tr><td>${esc(x[0])}</td><td class="num">${(tot * x[1]).toFixed(1)}</td><td style="width:40%"><div class="bar"><i style="width:${x[1] * 200}%"></i></div></td></tr>`).join('')}<tr><td class="b">${isAr() ? 'الإجمالي' : 'Total'}</td><td class="num b">${tot.toFixed(1)}</td><td></td></tr></tbody></table></div></div>
-    <div class="card"><div class="card-h"><h3>${isAr() ? 'مؤشرات مالية' : 'Financial indicators'}</h3></div><div class="card-b kv">${[['Project IRR', '17.8%'], ['Payback', '6.2 yrs'], ['Debt / equity', '1.9x'], ['DSCR (min)', '1.42'], ['Local content', '41%'], ['Saudi jobs', '186']].map(x => `<div><small>${x[0]}</small><b>${x[1]}</b></div>`).join('')}</div></div></div>`;
 }
 function tabDocs(tk) {
   const groups = {}; tk.docs.forEach(d => (groups[d.src] = groups[d.src] || []).push(d));

@@ -1,5 +1,5 @@
 /* AI-generated photo avatars (fictional people) with illustrated SVG fallback */
-const AVP = ['noura','lama','reem','huda','sara','omar','yousef','faisal','khalid','ahmed','faraj','sudairi','mansour'];
+const AVP = ['noura','lama','reem','huda','sara','omar','yousef','faisal','khalid','ahmed','faraj','sudairi','mansour','majed','turki','bandar','nasser','saad','fahad'];
 /* Illustrated avatars — original SVG portraits (Saudi men in ghutra/shemagh, women in hijab). */
 const AVX = {
   'u-noura':   { g: 'f', skin: '#E2B48C', scarf: '#3E4A6B', bg: '#E4ECF7' },
@@ -15,6 +15,12 @@ const AVX = {
   'u-faraj':   { g: 'm', skin: '#CF9C72', cloth: 'white', bg: '#EEE8F6', beard: '#8E8A86' },
   'u-mansour': { g: 'm', skin: '#D8AC86', cloth: 'white', bg: '#E4ECF7', beard: '#9A948E', glasses: 1 },
   'u-sudairi': { g: 'm', skin: '#D8A87E', cloth: 'red', bg: '#F6E7E2', beard: '#2A211C' },
+  'u-majed':   { g: 'm', skin: '#D2A07A', cloth: 'white', bg: '#EAF1E4', beard: '#2B221C' },
+  'u-nasser':  { g: 'm', skin: '#C8956C', cloth: 'red', bg: '#EEE8F6', beard: '#241C17' },
+  'u-turki':   { g: 'm', skin: '#D6A47C', cloth: 'red', bg: '#E4ECF7', beard: '#2A211C' },
+  'u-bandar':  { g: 'm', skin: '#CB9970', cloth: 'white', bg: '#F4EBDD', beard: '#231B16', glasses: 1 },
+  'u-saad':    { g: 'm', skin: '#DBAE86', cloth: 'white', bg: '#E1F0EE', beard: '#30251E' },
+  'u-fahad':   { g: 'm', skin: '#C4906A', cloth: 'red', bg: '#F6E7E2', beard: '#2B221C' },
 };
 const _avc = {};
 function shade(hex, f) { const n = parseInt(hex.slice(1), 16); const c = [n >> 16, n >> 8 & 255, n & 255].map(v => Math.max(0, Math.min(255, Math.round(v * f)))); return '#' + c.map(v => v.toString(16).padStart(2, '0')).join(''); }

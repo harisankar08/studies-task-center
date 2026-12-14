@@ -42,7 +42,7 @@ function shell() {
   const spaces = ['MSD', 'PSD'].filter(d => m.dept === d);
   const sp = spaces.map(d => {
     const types = Object.keys(TYPES).filter(k => TYPES[k].dept === d || TYPES[k].dept === 'ANY');
-    return `<details open><summary><span class="sq" style="background:${d === 'PSD' ? '#2A6193' : '#517632'}">${d[0]}</span>${esc(d === 'PSD' ? (isAr() ? 'الدراسات الفنية' : 'Project Studies') : (isAr() ? 'الدراسات التسويقية' : 'Market Studies'))}</summary><div class="lst">${types.map(k => { const n = (role() === 'officer' ? visible() : TASKS).filter(x => x.dept === d && x.type === k && x.status !== 'approved').length; return n ? `<button data-space="${d}:${k}" class="${r.name === 'tasks' && S.f.dept === d && S.f.type === k ? 'on' : ''}">${esc(tyl(k))}<span class="c">${n}</span></button>` : ''; }).join('')}</div></details>`;
+    return `<details ${r.name === 'tasks' && S.f && S.f.dept === d && S.f.type !== 'all' ? 'open' : ''}><summary><span class="sq" style="background:${d === 'PSD' ? '#2A6193' : '#517632'}">${d[0]}</span>${esc(d === 'PSD' ? (isAr() ? 'الدراسات الفنية' : 'Project Studies') : (isAr() ? 'الدراسات التسويقية' : 'Market Studies'))}</summary><div class="lst">${types.map(k => { const n = (role() === 'officer' ? visible() : TASKS).filter(x => x.dept === d && x.type === k && x.status !== 'approved').length; return n ? `<button data-space="${d}:${k}" class="${r.name === 'tasks' && S.f.dept === d && S.f.type === k ? 'on' : ''}">${esc(tyl(k))}<span class="c">${n}</span></button>` : ''; }).join('')}</div></details>`;
   }).join('');
   return `<header class="hdr">
     <img class="logo" src="${LOGO}" alt="SIDF"><span class="app-name">${isAr() ? 'مركز مهام الدراسات' : 'Studies Task Center'}</span>

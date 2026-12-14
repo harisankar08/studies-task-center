@@ -78,7 +78,7 @@ function after(r) {
   drawCharts();
   if (r.name === 'word') wordAfter(byId(r.id));
   if (r.name === 'lib') lwAfter(); else if ($('.main')) $('.main').onscroll = null;
-  if (r.name === 'task') { const m = $('.msgs'); m && (m.parentElement.scrollTop = 1e6); }
+  if (r.name === 'task') { const tk = byId(r.id); tk && bindCopilot(tk, 'task'); $$('.td-side .msgs').forEach(m => m.parentElement.scrollTop = 1e6); }
   if (r.name === 'tasks' && S.view === 'board') boardDnD();
   if (r.name === 'tasks' && S.view === 'gantt') { const g = $('.gantt'), td = $('.g-today'); if (g && td) g.scrollLeft = isAr() ? -Math.max(0, 300 + 14 * 34) : Math.max(0, 14 * 34); }
 }

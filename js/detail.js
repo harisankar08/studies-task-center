@@ -36,7 +36,7 @@ function msgHtml(m, ctx, i) {
 async function cpAsk(tk, prompt, kind, ctx) {
   const ch = S.chats[tk.id] = S.chats[tk.id] || [];
   ch.push({ r: 'u', x: prompt }); const m = { r: 'a', x: '' }; ch.push(m); const idx = ch.length - 1;
-  const box = $('.msgs'); if (box) { box.insertAdjacentHTML('beforeend', `<div class="msg u"></div><div class="msg a"><span class="typing"><i></i><i></i><i></i></span></div>`); box.children[box.children.length - 2].textContent = prompt; box.parentElement.scrollTop = 1e6; }
+  const box = $(ctx === 'word' ? '.w-side .msgs' : '.td-side .msgs'); if (box) { box.insertAdjacentHTML('beforeend', `<div class="msg u"></div><div class="msg a"><span class="typing"><i></i><i></i><i></i></span></div>`); box.children[box.children.length - 2].textContent = prompt; box.parentElement.scrollTop = 1e6; }
   const el = box && box.lastElementChild;
   const res = await askAI(tk, kind && kind !== 'chat' ? prompt + '. ' + (kind === 'pdf' ? 'Confirm the PDF contents in 2 lines.' : '') : prompt, x => { if (el) { el.textContent = streamView(x); box.parentElement.scrollTop = 1e6; } }, kind);
   const sp = splitDoc(res, kind); m.x = sp.note; m.doc = sp.doc; if (kind === 'pdf') m.pdf = TYPES[tk.type].short + '_' + CLIENTS[tk.client].en.split(' ')[0] + '_' + (tk.version || 'v0.1') + '.pdf';

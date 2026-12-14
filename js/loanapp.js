@@ -179,7 +179,7 @@ function laSections(tk) {
 
 function tabLoan(tk) {
   const d = laData(tk.client), c = d.c, secs = laSections(tk), O = S.laOpen || (S.laOpen = { pfi: true });
-  const acc = a => `<section class="la-acc ${O[a[0]] ? 'open' : ''}" data-lak="${a[0]}"><div class="la-ah" role="button" tabindex="0" aria-expanded="${!!O[a[0]]}" data-latog="${a[0]}"><span class="la-at">${esc(a[1])}</span>${a[2] ? `<span class="la-meta">${esc(a[2])}</span>` : ''}<span class="grow"></span><button class="la-ib" data-lacm="${a[0]}" title="${esc(A('Comment on this section', 'علّق على هذا القسم'))}" aria-label="${esc(A('Comment', 'تعليق'))}">${ic('msg', 's')}</button><span class="la-chev">${ic('down', 's')}</span></div><div class="la-ab">${a[3]}</div></section>`;
+  const acc = a => `<section class="la-acc ${O[a[0]] ? 'open' : ''}" data-lak="${a[0]}"><div class="la-ah" role="button" tabindex="0" aria-expanded="${!!O[a[0]]}" data-latog="${a[0]}"><span class="la-at">${esc(a[1])}</span>${a[2] ? `<span class="la-meta">${esc(a[2])}</span>` : ''}<span class="grow"></span><span class="la-chev">${ic('down', 's')}</span></div><div class="la-ab">${a[3]}</div></section>`;
   const all = secs.flatMap(s => s[3]), nOpen = all.filter(a => O[a[0]]).length;
   return `<div class="la">
     <div class="la-top"><div class="la-tl"><div class="row" style="gap:10px"><h2>${A('Loan application', 'طلب القرض')}</h2><span class="la-sub-st"><i></i>${A('Submitted', 'مُقدَّم')}</span></div><div class="tiny muted">${esc(c.la)} · ${A('Project financing', 'تمويل مشروع')} · ${A('submitted via Tamkeen+', 'مقدم عبر تمكين+')} · ${A('view only', 'للعرض فقط')}</div></div>
@@ -275,9 +275,8 @@ function tabClient(tk) {
 
 /* ---------- interactions ---------- */
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-latog],[data-lacm],[data-lasub],[data-lasec],[data-laall],[data-lajump],[data-lafile],[data-lamx],[data-lago],[data-ccx],[data-pclose]'); if (!b) return; const d = b.dataset;
+  const b = e.target.closest('[data-latog],[data-lasub],[data-lasec],[data-laall],[data-lajump],[data-lafile],[data-lamx],[data-lago],[data-ccx],[data-pclose]'); if (!b) return; const d = b.dataset;
   if (d.pclose) { e.stopPropagation(); S.panel = null; render(); return; }
-  if (d.lacm) { e.stopPropagation(); const tk = byId(route().id), t = b.closest('.la-acc').querySelector('.la-at').textContent; if (!tk) return; if (!(S.pops && S.pops.cmts)) S.panel = 'cmts'; render(); setTimeout(() => { const q = $('#cmq'); if (q) { q.value = `[${A('Loan application', 'طلب القرض')} › ${t}] `; q.focus(); } }, 60); return; }
   if (d.latog) { const k = d.latog, s = b.closest('.la-acc'), on = !s.classList.contains('open'); S.laOpen[k] = on; s.classList.toggle('open', on); b.setAttribute('aria-expanded', on); laAllBtn(); return; }
   if (d.lasub) { const [k, i] = d.lasub.split(':'); (S.laSub = S.laSub || {})[k] = +i; const a = b.closest('.la-acc'); a.querySelectorAll(`[data-lasub^="${k}:"]`).forEach(x => x.classList.toggle('on', x === b)); a.querySelectorAll(`[data-lapane^="${k}:"]`).forEach(x => x.hidden = x.dataset.lapane !== d.lasub); return; }
   if (d.lasec) { const [k, v] = d.lasec.split(':'); $$(`#las-${k} .la-acc`).forEach(a => { S.laOpen[a.dataset.lak] = v === '1'; a.classList.toggle('open', v === '1'); }); laAllBtn(); return; }

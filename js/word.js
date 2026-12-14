@@ -83,7 +83,7 @@ function wordAfter(tk) {
   const outline = () => { $('#wnav').innerHTML = `<h4>${isAr() ? 'التنقل' : 'Navigation'}</h4>` + $$('h1,h2', pg).map((h, i) => `<button class="${h.tagName.toLowerCase()}" data-nav="${i}">${esc(h.textContent)}</button>`).join(''); };
   const stats = () => { const w = (pg.innerText.match(/\S+/g) || []).length; $('#wwc').textContent = w + ' words'; $('#wpg').textContent = 'Page 1 of ' + Math.max(1, Math.ceil(pg.scrollHeight / 1123)); };
   outline(); stats(); bindCopilot(tk, 'word');
-  let tmr; pg.addEventListener('input', () => { $('#wsv').textContent = isAr() ? 'جارٍ الحفظ…' : 'Saving…'; clearTimeout(tmr); tmr = setTimeout(() => { S.docs[tk.id] = pg.innerHTML; $('#wsv').textContent = (isAr() ? 'محفوظ في SharePoint · ' : 'Saved to SharePoint · ') + new Intl.DateTimeFormat(loc(), { hour: '2-digit', minute: '2-digit' }).format(new Date()); outline(); stats(); }, 700); });
+  let tmr; pg.addEventListener('input', () => { const sv = $('#wsv'); sv && (sv.textContent = isAr() ? 'جارٍ الحفظ…' : 'Saving…'); clearTimeout(tmr); tmr = setTimeout(() => { S.docs[tk.id] = pg.innerHTML; if (!pg.isConnected || !$('#wsv')) return; $('#wsv').textContent = (isAr() ? 'محفوظ في SharePoint · ' : 'Saved to SharePoint · ') + new Intl.DateTimeFormat(loc(), { hour: '2-digit', minute: '2-digit' }).format(new Date()); outline(); stats(); }, 700); });
   $('#wnav').addEventListener('click', e => { const b = e.target.closest('[data-nav]'); if (b) $$('h1,h2', pg)[+b.dataset.nav].scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   const fmt = $('[data-fmt]'); fmt && fmt.addEventListener('change', () => { pg.focus(); document.execCommand('formatBlock', false, fmt.value); });
   pg.addEventListener('mouseup', () => setTimeout(() => selBar(tk, ed), 10));
@@ -96,7 +96,7 @@ function wordAfter(tk) {
 }
 function save() { const pg = $('#wpage'); if (pg) pg.dispatchEvent(new Event('input')); }
 function placeCaret(el) { const r = document.createRange(); r.selectNodeContents(el); r.collapse(true); const s = getSelection(); s.removeAllRanges(); s.addRange(r); el.focus && el.focus(); }
-function refreshSide(tk) { const p = $('.w-side .panel'); if (!p) return; p.innerHTML = S.wtab === 'cmts' ? wCmtPanel(tk, canEditDoc(tk)) : panelHead(isAr() ? 'المساعد الذكي' : 'Copilot', true) + copilot(tk, 'word'); $$('[data-wside]').forEach(b => b.classList.toggle('on', b.dataset.wside === (S.wtab === 'cmts' ? 'cmts' : 'ai'))); }
+function refreshSide(tk) { const p = $('.w-side .panel'); if (!p) return; p.innerHTML = S.wtab === 'cmts' ? wCmtPanel(tk, canEditDoc(tk)) : panelHead(isAr() ? 'المساعد الذكي' : 'Copilot', true) + copilot(tk, 'word'); $$('[data-wside]').forEach(b => b.classList.toggle('on', b.dataset.wside === (S.wtab === 'cmts' ? 'cmts' : 'ai'))); const cb = $('.w-tabs [data-wside="cmts"]'); if (cb) cb.innerHTML = `${ic('msg', 's')} ${isAr() ? 'التعليقات' : 'Comments'} (${wcomments(tk).filter(x => !x.res).length})`; }
 async function draftSlot(tk, slot) {
   if (!slot) return; const key = slot.dataset.key; slot.innerHTML = `${SPARK(16)}<span class="q">${isAr() ? 'جارٍ الصياغة من المصادر المحددة…' : 'Drafting from your selected sources…'}</span><span class="typing"><i></i><i></i><i></i></span>`;
   const out = document.createElement('div'); out.className = 'ai-gen';

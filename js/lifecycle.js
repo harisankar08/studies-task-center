@@ -113,7 +113,8 @@ function handoff(tk, a, next) {
       ? `${av(next, 'lg')}<div class="grow"><b>${esc(isAr() ? STEP_VERB[a][1] : STEP_VERB[a][0])} — ${isAr() ? 'الآن لدى' : 'now with'} ${esc(nm(next))}</b><div class="tiny muted">${esc(tk.id)} · ${esc(stepName)} · ${esc(ptitle(next))}</div></div><button class="btn sm pri" data-ho="as">${ic('users', 's')}${isAr() ? 'المتابعة باسم ' : 'Continue as '}${esc(nm(next).replace('Dr. ', '').split(' ')[0])}</button><button class="ho-x" data-ho="x" aria-label="Dismiss">${ic('x', 's')}</button>`
       : '';
   if (!el.innerHTML) return;
-  document.body.appendChild(el); S.hoEl = el;
+  el._me = S.me; el._h = location.hash; el._t = Date.now();
+  document.body.appendChild(el); S.hoEl = el; setTimeout(() => { if (S.hoEl === el) { el.remove(); S.hoEl = null; } }, 20000);
   el.addEventListener('click', e => {
     const b = e.target.closest('[data-ho]'); if (!b) return; el.remove(); S.hoEl = null;
     if (b.dataset.ho === 'lib') go('lib-' + lib.id);
@@ -122,6 +123,7 @@ function handoff(tk, a, next) {
 }
 const _render2 = render;
 render = function () {
+  if (S.hoEl && (S.hoEl._me !== S.me || (S.hoEl._h !== location.hash && Date.now() - S.hoEl._t > 1500))) { S.hoEl.remove(); S.hoEl = null; }
   const r = route(); if (r.name === 'task' || r.name === 'word') { const tk = byId(r.id); if (tk && tk.newFor === S.me) delete tk.newFor; }
   _render2();
   if (S.hoEl && !S.hoEl.isConnected) document.body.appendChild(S.hoEl);

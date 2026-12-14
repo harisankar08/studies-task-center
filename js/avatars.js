@@ -22,6 +22,8 @@ const AVX = {
   'u-saad':    { g: 'm', skin: '#DBAE86', cloth: 'white', bg: '#E1F0EE', beard: '#30251E' },
   'u-fahad':   { g: 'm', skin: '#C4906A', cloth: 'red', bg: '#F6E7E2', beard: '#2B221C' },
 };
+(() => { const SK = ['#D4A27A', '#E3B992', '#C99368', '#D9AA80', '#E0B48C', '#CF9C72', '#D8AC86'], BG = ['#E4ECF7', '#F4EBE2', '#EEE8F6', '#E8EFE2', '#E1F0EE', '#F6E7E2'], SC = ['#3E4A6B', '#8C6E63', '#6E5A7E', '#2C2C34', '#1F4E5A'], F = ['u-rawan', 'u-hessa', 'u-reema', 'u-sarahq', 'u-hind', 'u-dana', 'u-ghada', 'u-amal', 'u-maha'];
+  Object.keys(window.STC.PEOPLE).filter(id => window.STC.PEOPLE[id].extra && !AVX[id]).forEach((id, i) => { AVX[id] = F.includes(id) ? { g: 'f', skin: SK[i % 7], scarf: SC[i % 5], bg: BG[i % 6], glasses: i % 4 === 0 ? 1 : 0 } : { g: 'm', skin: SK[(i + 2) % 7], cloth: i % 2 ? 'red' : 'white', bg: BG[(i + 1) % 6], beard: '#2A211C', glasses: i % 5 === 0 ? 1 : 0 }; }); })();
 const _avc = {};
 function shade(hex, f) { const n = parseInt(hex.slice(1), 16); const c = [n >> 16, n >> 8 & 255, n & 255].map(v => Math.max(0, Math.min(255, Math.round(v * f)))); return '#' + c.map(v => v.toString(16).padStart(2, '0')).join(''); }
 function avSvg(id) {

@@ -130,12 +130,45 @@
     return out;
   }
 
+  // Additional officers so every Team Lead has a realistic team (illustrative)
+  const MORE_OFF = [
+    ['u-sultan', 'Sultan Al-Otaibi', 'سلطان العتيبي', 'PSD', 'u-khalid', 'Technical Officer', 'أخصائي فني', ['ftr', 'ir', 'opinion']],
+    ['u-rawan', 'Rawan Al-Ghamdi', 'روان الغامدي', 'PSD', 'u-majed', 'Technical Officer', 'أخصائية فنية', ['ftr', 'rftr', 'prescreen']],
+    ['u-abdulaziz', 'Abdulaziz Al-Shammari', 'عبدالعزيز الشمري', 'PSD', 'u-majed', 'Civil Officer', 'أخصائي مدني', ['civil', 'condition']],
+    ['u-hessa', 'Hessa Al-Dossary', 'حصة الدوسري', 'PSD', 'u-turki', 'Safety Officer', 'أخصائية سلامة', ['safety', 'opinion']],
+    ['u-omran', 'Mohammed Al-Omran', 'محمد العمران', 'PSD', 'u-turki', 'Technical Officer', 'أخصائي فني', ['ftr', 'ir']],
+    ['u-reema', 'Reema Al-Shiri', 'ريما الشهري', 'PSD', 'u-turki', 'Civil Officer', 'أخصائية مدنية', ['civil', 'condition', 'prescreen']],
+    ['u-fadhel', 'Fadhel Al-Eid', 'فاضل العيد', 'PSD', 'u-bandar', 'Technical Officer', 'أخصائي فني', ['ftr', 'rftr', 'opinion']],
+    ['u-sarahq', 'Sarah Al-Quadri', 'سارة القادري', 'PSD', 'u-bandar', 'Safety Officer', 'أخصائية سلامة', ['safety', 'condition']],
+    ['u-anas', 'Anas Al-Zahir', 'أنس الزاهر', 'PSD', 'u-bandar', 'Technical Officer', 'أخصائي فني', ['ir', 'ftr', 'prescreen']],
+    ['u-hind', 'Hind Al-Mutlaq', 'هند المطلق', 'MSD', 'u-reem', 'Market Analyst', 'محللة أسواق', ['fmr', 'product']],
+    ['u-ibrahim', 'Ibrahim Al-Juhani', 'إبراهيم الجهني', 'MSD', 'u-reem', 'Market Analyst', 'محلل أسواق', ['it', 'opinion']],
+    ['u-nawaf', 'Nawaf Al-Harbi', 'نواف الحربي', 'MSD', 'u-nasser', 'Market Analyst', 'محلل أسواق', ['fmr', 'econ']],
+    ['u-dana', 'Dana Al-Sudais', 'دانة السديس', 'MSD', 'u-nasser', 'Market Analyst', 'محللة أسواق', ['product', 'condition']],
+    ['u-ziyad', 'Ziyad Al-Malki', 'زياد المالكي', 'MSD', 'u-saad', 'Market Analyst', 'محلل أسواق', ['fmr', 'it']],
+    ['u-ghada', 'Ghada Al-Faisal', 'غادة الفيصل', 'MSD', 'u-saad', 'Market Analyst', 'محللة أسواق', ['econ', 'opinion']],
+    ['u-waleed', 'Waleed Al-Qarni', 'وليد القرني', 'MSD', 'u-saad', 'Market Analyst', 'محلل أسواق', ['product', 'fmr']],
+    ['u-amal', 'Amal Al-Shahrani', 'أمل الشهراني', 'MSD', 'u-fahad', 'Market Analyst', 'محللة أسواق', ['fmr', 'condition']],
+    ['u-yazeed', 'Yazeed Al-Anazi', 'يزيد العنزي', 'MSD', 'u-fahad', 'Market Analyst', 'محلل أسواق', ['it', 'econ']],
+    ['u-maha', 'Maha Al-Rasheed', 'مها الرشيد', 'MSD', 'u-fahad', 'Market Analyst', 'محللة أسواق', ['product', 'opinion']],
+  ];
+  const PFX = { ftr: 'FTR', rftr: 'RFTR', civil: 'CIV', safety: 'SAF', ir: 'IR', prescreen: 'PRE', opinion: 'OPN', condition: 'CND', fmr: 'FMR', product: 'PRD', it: 'IT', econ: 'ECO' };
+  let seq = 2700;
+  MORE_OFF.forEach((o, i) => {
+    PEOPLE[o[0]] = { name: o[1], ar: o[2], role: 'officer', dept: o[3], title: o[5], titleAr: o[6], team: o[4], cap: 5 + (i % 2), skills: o[7].map(k => TYPES[k].short), extra: true };
+    const n = 2 + (i % 3);
+    for (let k = 0; k < n; k++) {
+      const ty = o[7][k % o[7].length], st = [['inprogress', 3, 35], ['draft', 3, 70], ['review', 4, 100], ['inprogress', 3, 20]][(i + k) % 4];
+      ROWS.push([`${o[3]}-${PFX[ty]}-${seq++}`, ty, (i * 3 + k * 7) % 10, o[3], o[0], st[0], st[1], -(2 + (i * 5 + k * 3) % 12), ['medium', 'high', 'low', 'medium'][(i + k) % 4], st[2], { tl: o[4] }]);
+    }
+  });
+
   const TASKS = ROWS.map(r => {
     const [id, type, ci, dept, officer, status, stage, rec, priority, progress, extra = {}] = r;
     const ty = TYPES[type];
     const c = CLIENTS[ci];
     const isPSD = dept === 'PSD';
-    const TLS = isPSD ? ['u-khalid', 'u-majed', 'u-turki', 'u-bandar'] : ['u-reem', 'u-nasser', 'u-saad', 'u-fahad'], tl = TLS[parseInt(id.replace(/\D/g, '').slice(-3), 10) % 4];
+    const TLS = isPSD ? ['u-khalid', 'u-majed', 'u-turki', 'u-bandar'] : ['u-reem', 'u-nasser', 'u-saad', 'u-fahad'], tl = extra.tl || (officer && PEOPLE[officer] && PEOPLE[officer].team) || TLS[parseInt(id.replace(/\D/g, '').slice(-3), 10) % 4];
     const dm = isPSD ? 'u-ahmed' : 'u-huda';
     const director = !!ty.director;
     const due = rec + ty.sla;
